@@ -1,3 +1,4 @@
+import PartyRoom from "./PartyRoom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, MouseEvent as ReactMouseEvent } from "react";
 
@@ -78,6 +79,8 @@ function resetHeroMotion(e: ReactMouseEvent<HTMLDivElement>) {
 }
 
 function App() {
+  if (window.location.pathname.startsWith("/party/")) return <PartyRoom />;
+
   const [isReady, setIsReady] = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [filter, setFilter] = useState("All rooms");
@@ -120,6 +123,35 @@ function App() {
   useEffect(() => {
     void loadRooms();
     const timer = window.setInterval(() => void loadRooms(), 8000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const checkPending = async () => {
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (!key || !key.startsWith("meetm:") || !key.endsWith(":pending")) continue;
+        const roomId = key.slice(6, -8);
+        try {
+          const pending = JSON.parse(sessionStorage.getItem(key) ?? "{}") as { requestId?: string; requestToken?: string };
+          if (!pending.requestId || !pending.requestToken) continue;
+          const response = await fetch(`${API_BASE}/rooms/${roomId}/join/${pending.requestId}?token=${encodeURIComponent(pending.requestToken)}`, { cache: "no-store" });
+          const status = await response.json();
+          if (status.status === "approved" && status.participantToken) {
+            sessionStorage.setItem(`meetm:${roomId}:participant`, status.participantToken);
+            sessionStorage.removeItem(key);
+            window.location.href = `/party/${roomId}`;
+            return;
+          }
+          if (status.status === "rejected") {
+            sessionStorage.removeItem(key);
+            setNotice("The host declined the join request.");
+          }
+        } catch { /* A temporary network failure is retried on the next check. */ }
+      }
+    };
+    void checkPending();
+    const timer = window.setInterval(() => void checkPending(), 3000);
     return () => window.clearInterval(timer);
   }, []);
 
