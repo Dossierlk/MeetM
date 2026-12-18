@@ -139,7 +139,7 @@ function App() {
     }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
     targets.forEach((target) => observer.observe(target));
     return () => observer.disconnect();
-  }, [filteredRooms]);
+  }, [filter, query]);
 
   useEffect(() => {
     if (!modal) return;
