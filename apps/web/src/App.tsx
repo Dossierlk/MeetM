@@ -20,6 +20,14 @@ const rooms: Room[] = [
   { id: "4", name: "Late night radio", detail: "Music talk, random stories, zero rush.", game: "OPEN ROOM", people: 3, capacity: 8, kind: "Chill", accent: "blue" },
 ];
 
+
+const artworks = [
+  { title: "The Great Wave off Kanagawa", artist: "Katsushika Hokusai", date: "c. 1831", src: "https://commons.wikimedia.org/wiki/Special:FilePath/The_Great_Wave_off_Kanagawa.png?width=1600" },
+  { title: "Mona Lisa", artist: "Leonardo da Vinci", date: "c. 1503–1519", src: "https://commons.wikimedia.org/wiki/Special:FilePath/Mona_Lisa.jpg?width=1600" },
+  { title: "The Starry Night", artist: "Vincent van Gogh", date: "1889", src: "https://commons.wikimedia.org/wiki/Special:FilePath/Vincent_van_Gogh_Starry_Night.jpg?width=1600" },
+  { title: "Girl with a Pearl Earring", artist: "Johannes Vermeer", date: "c. 1665", src: "https://commons.wikimedia.org/wiki/Special:FilePath/Girl_with_a_Pearl_Earring.jpg?width=1600" },
+];
+
 const THEME_KEY = "meetm-theme-v2";
 function readInitialTheme(): Theme {
   try {
@@ -85,6 +93,7 @@ function App() {
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [filter, setFilter] = useState("All rooms");
   const [activeMode, setActiveMode] = useState<"Meet" | "Talk" | "Play">("Talk");
+  const [artwork] = useState(() => artworks[Math.floor(Math.random() * artworks.length)]);
   const [query, setQuery] = useState("");
   const [modal, setModal] = useState<"create" | "join" | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
@@ -138,6 +147,10 @@ function App() {
     setModal("join");
   };
   const closeModal = () => setModal(null);
+  const activateMode = (mode: "Meet" | "Talk" | "Play") => {
+    setActiveMode(mode);
+    setTheme(mode === "Talk" ? "dark" : "light");
+  };
   const switchTheme = (e: ReactMouseEvent<HTMLButtonElement>) => {
     const next = theme === "dark" ? "light" : "dark";
     const apply = () => setTheme(next);
@@ -191,7 +204,7 @@ function App() {
             <span>{theme === "dark" ? "Light" : "Dark"}</span>
           </button>
           <button type="button" className="button button-primary nav-create" onClick={() => setModal("create")} onMouseMove={magnetic} onMouseLeave={magneticReset}>
-            <span>Create a party <span aria-hidden="true">↗</span></span>
+            <span>Create Party</span>
           </button>
         </div>
       </header>
@@ -206,35 +219,33 @@ function App() {
                   key={mode}
                   className={activeMode === mode ? "hero-word active" : "hero-word"}
                   aria-pressed={activeMode === mode}
-                  onPointerEnter={() => setActiveMode(mode)}
-                  onFocus={() => setActiveMode(mode)}
-                  onClick={() => setActiveMode(mode)}
+                  onPointerEnter={() => activateMode(mode)}
+                  onFocus={() => activateMode(mode)}
+                  onClick={() => activateMode(mode)}
                 >{mode}<span>.</span></button>
               ))}
             </h1>
-            <figure className="hero-artwork">
-              <img
-                src="https://commons.wikimedia.org/wiki/Special:FilePath/The_Great_Wave_off_Kanagawa.png?width=2000"
-                alt="The Great Wave off Kanagawa, a Japanese woodblock print by Katsushika Hokusai"
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
-              <figcaption>THE GREAT WAVE OFF KANAGAWA <span>HOKUSAI · C. 1831</span></figcaption>
-            </figure>
             <p className="hero-description mode-description" aria-live="polite">
               {activeMode === "Meet" && "Find people, discover open rooms and make a new connection."}
               {activeMode === "Talk" && "Drop into a voice room for a casual call, a catch-up or a quiet chat."}
               {activeMode === "Play" && "Bring friends together while you play. No game required."}
             </p>
             <div className="hero-actions">
-              <button className="button button-primary hero-cta" onClick={() => setModal("create")} onMouseMove={magnetic} onMouseLeave={magneticReset}>Start a party <span aria-hidden="true">↗</span></button>
-              <a className="text-link" href="#discover">Explore open rooms <span aria-hidden="true">↓</span></a>
+              <a className="text-link hero-open-link" href="#discover">Open rooms</a>
             </div>
           </div>
-          <div className="hero-side-copy" aria-hidden="true">
-            <span className="side-copy-line" />
-            <span>ONE SPACE. ANY REASON.</span>
+          <div className="hero-art-panel">
+            <button type="button" className="button button-primary art-create" onClick={() => setModal("create")}>Create Party</button>
+            <img
+              className="hero-art-image"
+              src={artwork.src}
+              alt={`${artwork.title} by ${artwork.artist}`}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
+            <a className="button art-explore" href="#discover">Explore open rooms</a>
+            <div className="art-credit"><span>*</span><span>{artwork.title} — {artwork.artist}, {artwork.date}</span></div>
           </div>
         </section>
 
@@ -254,17 +265,17 @@ function App() {
               <article className={`room-card room-${room.accent}`} key={room.id} style={{ "--delay": `${index * 90}ms` } as CSSProperties} onMouseMove={spotlight}>
                 <div className="room-card-top"><span className="room-kind">{room.kind === "Gaming" ? "◈" : "◌"} &nbsp;{room.kind}</span><span className="room-number">0{index + 1} / 0{rooms.length}</span></div>
                 <div className="room-visual"><div className="visual-rings"><span /><span /><span /></div><div className="visual-symbol">{room.kind === "Gaming" ? "⌘" : "〰"}</div><span className="visual-code">{room.game}</span></div>
-                <div className="room-card-content"><div className="room-title-line"><h3>{room.name}</h3><span className="room-people">{String(room.people).padStart(2, "0")} <small>/ {String(room.capacity).padStart(2, "0")}</small></span></div><p>{room.detail}</p><div className="room-card-bottom"><span className="room-status"><i className="live-dot" /> OPEN TO JOIN</span><button type="button" className="join-button" onClick={() => openJoin(room)}>Request to join <span aria-hidden="true">↗</span></button></div></div>
+                <div className="room-card-content"><div className="room-title-line"><h3>{room.name}</h3><span className="room-people">{String(room.people).padStart(2, "0")} <small>/ {String(room.capacity).padStart(2, "0")}</small></span></div><p>{room.detail}</p><div className="room-card-bottom"><span className="room-status"><i className="live-dot" /> OPEN TO JOIN</span><button type="button" className="join-button" onClick={() => openJoin(room)}>Request to join</button></div></div>
               </article>
             ))}
             {filteredRooms.length === 0 && <div className="empty-state"><span>∅</span><h3>No signals here.</h3><p>Try another search or switch the filter.</p><button className="text-link" onClick={() => { setQuery(""); setFilter("All rooms"); }}>Clear filters ↗</button></div>}
           </div>
-          <div className="discover-bottom"><span>DON'T SEE YOUR ROOM?</span><button type="button" onClick={() => setModal("create")}>Make your own <span aria-hidden="true">↗</span></button></div>
+          <div className="discover-bottom"><span>DON'T SEE YOUR ROOM?</span><button type="button" onClick={() => setModal("create")}>Make your own</button></div>
         </section>
 
       </main>
 
-      <footer className="footer"><a className="footer-logo" href="/">meetm<span>✳</span></a><span>A different way to meet.</span><a href="#discover">BACK TO TOP ↑</a></footer>
+      <footer className="footer"><a className="footer-logo" href="/">meetm<span>✳</span></a><span>A different way to meet.</span><a href="#discover">BACK TO TOP</a></footer>
 
       {notice && <div className="toast" role="status"><span>✳</span>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
 
@@ -280,7 +291,7 @@ function App() {
               <label className="field-label">PLAYING SOMETHING? <span className="optional">OPTIONAL</span><input maxLength={40} value={game} onChange={(e) => setGame(e.target.value)} placeholder="Game or leave blank" /></label>
               <div className="field-label">WHO CAN FIND IT?<div className="privacy-options"><button type="button" className={partyType === "Public" ? "privacy-option selected" : "privacy-option"} onClick={() => setPartyType("Public")}><span>◉</span><b>Public</b><small>Visible to everyone</small></button><button type="button" className={partyType === "Private" ? "privacy-option selected" : "privacy-option"} onClick={() => setPartyType("Private")}><span>⌁</span><b>Private</b><small>Invite link only</small></button></div></div>
             </> : <label className="field-label">YOUR DISPLAY NAME<input required maxLength={24} value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="What should we call you?" autoFocus /></label>}
-            <button className="button button-primary dialog-submit" type="submit">{modal === "create" ? "Continue to your party" : "Send join request"} <span aria-hidden="true">↗</span></button>
+            <button className="button button-primary dialog-submit" type="submit">{modal === "create" ? "Continue to your party" : "Send join request"}</button>
             <p className="demo-note">Preview mode · Live rooms aren't connected yet.</p>
           </form>
         </section>
