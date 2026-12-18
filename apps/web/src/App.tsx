@@ -1,52 +1,106 @@
+import { useEffect, useState } from "react";
+
+type Theme = "dark" | "light";
+
 const rooms = [
-  { id: "01", name: "AFTER HOURS", detail: "A few rounds. No pressure.", game: "VALORANT", people: "04 / 12", tone: "violet" },
-  { id: "02", name: "JUST TALK.", detail: "No game. Just conversations.", game: "OPEN ROOM", people: "02 / 12", tone: "blue" },
-  { id: "03", name: "THE LOBBY", detail: "Looking for one more player.", game: "MINECRAFT", people: "05 / 12", tone: "orange" },
+  { id: "1", name: "After hours", detail: "A few rounds, no pressure.", game: "Valorant", people: 4, capacity: 12 },
+  { id: "2", name: "Just talk", detail: "No game, just conversation.", game: "Open room", people: 2, capacity: 12 },
+  { id: "3", name: "The lobby", detail: "Looking for one more player.", game: "Minecraft", people: 5, capacity: 12 },
 ];
 
+const THEME_KEY = "meetm-theme";
+
+function readInitialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // Storage unavailable (private mode, blocked): fall back to default.
+  }
+  return "dark";
+}
+
 function App() {
+  const [theme, setTheme] = useState<Theme>(readInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      "content",
+      theme === "dark" ? "#0b0d10" : "#fafaf9",
+    );
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore: theme still applies for this session.
+    }
+  }, [theme]);
+
+  const nextTheme: Theme = theme === "dark" ? "light" : "dark";
+
   return (
-    <main className="site-shell">
+    <div className="site">
       <header className="topbar">
-        <a className="wordmark" href="/" aria-label="MeetM home">meet<span>M</span><i>.</i></a>
-        <div className="topbar-note"><span className="pulse-dot" /> A SPACE TO CONNECT</div>
-        <button className="menu-button" aria-label="Open menu">MENU <span>↗</span></button>
+        <a className="wordmark" href="/" aria-label="MeetM home">
+          meetm<span>.</span>
+        </a>
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={() => setTheme(nextTheme)}
+            aria-label={`Switch to ${nextTheme} theme`}
+          >
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+          <button type="button" className="button button-primary">
+            Create party
+          </button>
+        </div>
       </header>
-      <section className="hero">
-        <div className="hero-index"><span>001</span> / FIND YOUR FREQUENCY</div>
-        <div className="hero-copy">
-          <p className="eyebrow">NOT JUST ANOTHER ROOM.</p>
-          <h1>Somewhere<br />to <em>connect.</em></h1>
-          <div className="hero-aside">
-            <p>Drop in with your people.<br />Stay for the conversation.</p>
-            <button className="create-button" type="button"><span className="create-plus">＋</span><span>CREATE A PARTY</span><span className="create-arrow">↗</span></button>
+
+      <main className="container">
+        <section className="intro">
+          <h1>Public rooms</h1>
+          <p>Join a voice room with people who want the same thing. No account needed.</p>
+        </section>
+
+        <section aria-labelledby="rooms-title">
+          <div className="list-header">
+            <h2 id="rooms-title">Live now</h2>
+            <span className="live-count">
+              <span className="live-dot" aria-hidden="true" /> {rooms.length} rooms
+            </span>
           </div>
-        </div>
-        <div className="hero-mark" aria-hidden="true"><span>M</span><b>↗</b></div>
-      </section>
-      <section className="signal-section" aria-labelledby="signals-title">
-        <div className="section-heading">
-          <div><span className="eyebrow">THE SOCIAL FREQUENCY</span><h2 id="signals-title">Signals <i>around you.</i></h2></div>
-          <div className="live-count"><span className="pulse-dot" /> LIVE <b>03</b> ROOMS</div>
-        </div>
-        <div className="room-list">
-          {rooms.map((room) => (
-            <article className={`room-row room-${room.tone}`} key={room.id}>
-              <div className="room-number">{room.id}</div>
-              <div className="room-main">
-                <div className="room-meta"><span>{room.game}</span><span className="room-live"><i /> LIVE SIGNAL</span></div>
-                <h3>{room.name}</h3><p>{room.detail}</p>
-              </div>
-              <div className="room-people"><strong>{room.people}</strong><span>IN THE ROOM</span></div>
-              <button className="join-button" type="button">REQUEST <span>↗</span></button>
-              <div className="room-orbit" aria-hidden="true"><span /><span /><span /></div>
-            </article>
-          ))}
-        </div>
-        <div className="list-footer"><span>END OF CURRENT SIGNALS</span><span>MORE PEOPLE, MORE POSSIBILITIES ↘</span></div>
-      </section>
-      <footer className="footer"><span>meetM<span className="footer-dot">.</span></span><span>MAKE A LITTLE SPACE FOR EACH OTHER.</span><span>© MEETM</span></footer>
-    </main>
+
+          <ul className="room-list">
+            {rooms.map((room) => (
+              <li className="room-card" key={room.id}>
+                <div className="room-info">
+                  <div className="room-meta">
+                    <span className="tag">{room.game}</span>
+                    <span className="room-people">
+                      {room.people} / {room.capacity}
+                    </span>
+                  </div>
+                  <h3>{room.name}</h3>
+                  <p>{room.detail}</p>
+                </div>
+                <button type="button" className="button button-secondary">
+                  Request to join
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+
+      <footer className="footer">
+        <span>meetm.</span>
+        <span>Make a little space for each other.</span>
+      </footer>
+    </div>
   );
 }
+
 export default App;
