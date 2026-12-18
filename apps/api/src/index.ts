@@ -124,7 +124,7 @@ export class MeetMRooms {
       return this.json({ room: this.safe(party), participantToken, inviteCode: visibility === "private" ? inviteCode : undefined }, 201);
     }
 
-    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave|messages))?(?:\/([a-zA-Z0-9-]+))?$/);
+    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave|messages|end))?(?:\/([a-zA-Z0-9-]+))?$/);
     if (!match) return this.json({ error: "Not found" }, 404);
     const [, roomId, action, requestId] = match;
     const party = parties.find((p) => p.id === roomId);
@@ -213,6 +213,13 @@ export class MeetMRooms {
       }
       await this.save(parties);
       return this.json({ approved: false });
+    }
+
+    if (action === "end" && method === "POST") {
+      const host = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token") && p.isHost);
+      if (!host) return this.json({ error: "Only the host can end this party." }, 403);
+      await this.save(parties.filter((p) => p.id !== party.id));
+      return this.json({ ok: true, ended: true });
     }
 
     if (action === "leave" && method === "POST") {
