@@ -876,3 +876,7 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
   cursor: pointer;
 }
 .party-chat-form button:disabled { opacity: .35; cursor: default; }
+
+.party-footer-actions { display: flex; align-items: center; gap: 12px; margin-top: 34px; flex-wrap: wrap; }
+.party-footer-actions .party-leave { margin-top: 0; }
+.party-end { margin-top: 0; border-color: rgba(255,110,110,.35); background: transparent; color: #ff9b9b; }
