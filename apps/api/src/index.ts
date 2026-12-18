@@ -38,6 +38,9 @@ interface Env {
   Bindings: {
     APP_ENV: string;
     ROOMS: DurableObjectNamespace;
+    LIVEKIT_API_KEY: string;
+    LIVEKIT_API_SECRET: string;
+    LIVEKIT_URL: string;
   };
 }
 
@@ -66,8 +69,15 @@ app.all("/api/rooms/*", (c) => {
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 export default app;
 
+const base64Url = (value: string | Uint8Array): string => {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+};
+
 export class MeetMRooms {
-  constructor(private state: DurableObjectState) {}
+  constructor(private state: DurableObjectState, private env: Env["Bindings"]) {}
 
   private async all(): Promise<Party[]> {
     return (await this.state.storage.get<Party[]>("parties")) ?? [];
@@ -185,6 +195,42 @@ export class MeetMRooms {
       return this.json({ status: "rejected" });
     }
 
+
+    if (action === "livekit-token" && method === "POST") {
+      const participant = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token"));
+      if (!participant) return this.json({ error: "Join this party to start a call." }, 403);
+      if (!this.env.LIVEKIT_API_KEY || !this.env.LIVEKIT_API_SECRET || !this.env.LIVEKIT_URL) {
+        return this.json({ error: "The media service is not configured." }, 503);
+      }
+
+      const now = Math.floor(Date.now() / 1000);
+      const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+      const payload = base64Url(JSON.stringify({
+        iss: this.env.LIVEKIT_API_KEY,
+        sub: participant.id,
+        name: participant.displayName,
+        nbf: now - 5,
+        exp: now + 60 * 60,
+        video: {
+          roomJoin: true,
+          room: party.id,
+          canPublish: true,
+          canSubscribe: true,
+          canPublishData: true,
+        },
+      }));
+      const unsignedToken = header + "." + payload;
+      const signingKey = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(this.env.LIVEKIT_API_SECRET),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+      const signature = await crypto.subtle.sign("HMAC", signingKey, new TextEncoder().encode(unsignedToken));
+      const accessToken = unsignedToken + "." + base64Url(new Uint8Array(signature));
+      return this.json({ token: accessToken, serverUrl: this.env.LIVEKIT_URL, roomName: party.id });
+    }
 
     if (action === "heartbeat" && method === "POST") {
       const participant = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token"));
