@@ -586,3 +586,14 @@ body,.site-shell { background: var(--bg); color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .hero-word { transition: none; }
 }
+
+
+/* Let the three-word statement use the full hero width. */
+.hero { grid-template-columns: minmax(0,1fr); }
+.hero-side-copy { position: absolute; right: 7.5%; bottom: 48px; margin: 0; }
+@media (max-width: 1100px) {
+  .hero-side-copy { right: 3%; bottom: 38px; margin: 0; }
+}
+@media (max-width: 700px) {
+  .hero-side-copy { position: static; margin-top: 48px; }
+}
