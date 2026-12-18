@@ -154,7 +154,7 @@ export class MeetMRooms {
       return this.json({ room: this.safe(party), participantToken, inviteCode: visibility === "private" ? inviteCode : undefined }, 201);
     }
 
-    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave|messages|end|heartbeat))?(?:\/([a-zA-Z0-9-]+))?$/);
+    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave|messages|end|heartbeat|livekit-token))?(?:\/([a-zA-Z0-9-]+))?$/);
     if (!match) return this.json({ error: "Not found" }, 404);
     const [, roomId, action, requestId] = match;
     const party = parties.find((p) => p.id === roomId);
