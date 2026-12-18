@@ -2380,3 +2380,14 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
     padding: 0 !important;
   }
 }
+
+/* ===== Mobile: bigger hero title, CTA row lifted higher ===== */
+@media (max-width: 700px) {
+  .hero-title {
+    font-size: clamp(80px, 29vw, 140px) !important;
+  }
+
+  .hero-cta-row {
+    transform: translateY(-56px);
+  }
+}
