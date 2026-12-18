@@ -106,10 +106,10 @@ function App() {
     try {
       const response = await fetch(`${API_BASE}/rooms`, { cache: "no-store" });
       if (!response.ok) throw new Error("Rooms service is unavailable.");
-      const data = await response.json() as Room[];
+      const data = await response.json() as Omit<Room, "kind" | "accent">[];
       setRooms(data.map((room, index) => ({
         ...room,
-        kind: room.game ? "Gaming" : "Chill",
+        kind: (room.game ? "Gaming" : "Chill") as Room["kind"],
         accent: roomAccent[index % roomAccent.length],
       })));
       setRoomsError("");
