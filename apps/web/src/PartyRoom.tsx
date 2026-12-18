@@ -8,6 +8,7 @@ type PartyData = {
   participants: { id: string; displayName: string; isHost: boolean }[];
 };
 type JoinRequest = { id: string; displayName: string; createdAt: number };
+type ChatMessage = { id: string; participantId: string; displayName: string; text: string; createdAt: number };
 
 export default function PartyRoom() {
   const roomId = window.location.pathname.split("/")[2] ?? "";
@@ -19,6 +20,8 @@ export default function PartyRoom() {
   const [busy, setBusy] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [pending, setPending] = useState<{ requestId: string; requestToken: string } | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messageText, setMessageText] = useState("");
 
   const refresh = async () => {
     try {
@@ -28,9 +31,14 @@ export default function PartyRoom() {
       setData(result);
       setError("");
       if (token) {
-        const requestResponse = await fetch(`${API_BASE}/rooms/${roomId}/requests`, { headers: { "X-Participant-Token": token }, cache: "no-store" });
+        const headers = { "X-Participant-Token": token };
+        const [requestResponse, chatResponse] = await Promise.all([
+          fetch(`${API_BASE}/rooms/${roomId}/requests`, { headers, cache: "no-store" }),
+          fetch(`${API_BASE}/rooms/${roomId}/messages`, { headers, cache: "no-store" }),
+        ]);
         if (requestResponse.ok) setRequests(await requestResponse.json());
         else setRequests([]);
+        if (chatResponse.ok) setMessages(await chatResponse.json());
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load this party.");
@@ -63,6 +71,25 @@ export default function PartyRoom() {
     const timer = window.setInterval(() => void check(), 2500);
     return () => window.clearInterval(timer);
   }, [pending, roomId]);
+
+  const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const text = messageText.trim();
+    if (!text || !token) return;
+    setMessageText("");
+    try {
+      const response = await fetch(`${API_BASE}/rooms/${roomId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Participant-Token": token },
+        body: JSON.stringify({ text }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Couldn't send message.");
+      setMessages((current) => [...current.filter((message) => message.id !== result.id), result].slice(-100));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't send message.");
+    }
+  };
 
   const requestToJoin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -158,8 +185,19 @@ export default function PartyRoom() {
               {requests.length === 0 && <p className="party-muted">No pending requests.</p>}
               {requests.map((request) => <div className="party-request" key={request.id}><span>{request.displayName}</span><button disabled={busy === request.id} onClick={() => void approve(request.id, true)}>Allow</button><button disabled={busy === request.id} onClick={() => void approve(request.id, false)}>Decline</button></div>)}
             </>}
+            {token && <div className="party-chat">
+              <div className="party-section-head"><span>ROOM CHAT</span><span>{messages.length} / 100</span></div>
+              <div className="party-chat-messages">
+                {messages.length === 0 && <p className="party-muted">No messages yet. Start the conversation.</p>}
+                {messages.map((message) => <div className="party-chat-message" key={message.id}><b>{message.displayName}</b><p>{message.text}</p></div>)}
+              </div>
+              <form className="party-chat-form" onSubmit={sendMessage}>
+                <input value={messageText} onChange={(event) => setMessageText(event.target.value)} maxLength={500} placeholder="Write a message…" aria-label="Write a message" />
+                <button type="submit" disabled={!messageText.trim()}>Send ↗</button>
+              </form>
+            </div>}
             <div className="party-voice-state"><span className="party-live-dot" /><div><b>Voice is not connected yet</b><small>Live voice will be enabled after the media service is configured.</small></div></div>
-            <p className="party-muted">This room is real and its participant list updates automatically. Voice and text chat are the next integration step.</p>
+            <p className="party-muted">Room membership and text chat are live. Voice still needs the media service connection.</p>
           </section>
         </div>
         {error && <p className="party-feedback">{error}</p>}
