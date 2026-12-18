@@ -71,6 +71,18 @@ function spotlight(e: ReactMouseEvent<HTMLElement>) {
   e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`);
   e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`);
 }
+function heroMotion(e: ReactMouseEvent<HTMLDivElement>) {
+  if (window.matchMedia("(pointer: coarse)").matches || prefersReducedMotion()) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5;
+  const y = (e.clientY - r.top) / r.height - 0.5;
+  e.currentTarget.style.setProperty("--hero-rx", `${-y * 5}deg`);
+  e.currentTarget.style.setProperty("--hero-ry", `${x * 7}deg`);
+}
+function resetHeroMotion(e: ReactMouseEvent<HTMLDivElement>) {
+  e.currentTarget.style.setProperty("--hero-rx", "0deg");
+  e.currentTarget.style.setProperty("--hero-ry", "0deg");
+}
 
 function App() {
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
@@ -169,7 +181,7 @@ function App() {
             </div>
             <div className="hero-footnote"><span className="tiny-spark">✳</span> No account. No awkward setup. Just people.</div>
           </div>
-          <div className="hero-art" aria-label="Abstract animated MeetM signal artwork">
+          <div className="hero-art" aria-label="Abstract animated MeetM signal artwork" onMouseMove={heroMotion} onMouseLeave={resetHeroMotion}>
             <div className="art-orbit orbit-a" />
             <div className="art-orbit orbit-b" />
             <div className="art-orbit orbit-c" />
@@ -182,10 +194,6 @@ function App() {
           <div className="hero-side-note">A DIFFERENT WAY<br />TO MEET — 2026</div>
           <div className="hero-bottom-rule"><span>SCROLL TO EXPLORE</span><span className="scroll-line" /><span>01 / 03</span></div>
         </section>
-
-        <div className="ticker" aria-hidden="true">
-          <div className="ticker-track">{Array.from({ length: 4 }, (_, i) => <span key={i}>GOOD PEOPLE, OPEN ROOMS <b>✳</b> FIND YOUR FREQUENCY <b>✳</b> STAY A LITTLE <b>✳</b></span>)}</div>
-        </div>
 
         <section ref={roomsRef} className="discover-section reveal" id="discover">
           <div className="section-heading">
