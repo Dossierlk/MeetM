@@ -16,6 +16,8 @@ export default function PartyRoom() {
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [pending, setPending] = useState<{ requestId: string; requestToken: string } | null>(null);
 
   const refresh = async () => {
     try {
@@ -39,6 +41,47 @@ export default function PartyRoom() {
     const timer = window.setInterval(() => void refresh(), 4000);
     return () => window.clearInterval(timer);
   }, [roomId]);
+
+  useEffect(() => {
+    if (!pending) return;
+    const check = async () => {
+      try {
+        const response = await fetch(`${API_BASE}/rooms/${roomId}/join/${pending.requestId}?token=${encodeURIComponent(pending.requestToken)}`, { cache: "no-store" });
+        const result = await response.json();
+        if (result.status === "approved" && result.participantToken) {
+          sessionStorage.setItem(`meetm:${roomId}:participant`, result.participantToken);
+          setPending(null);
+          window.location.reload();
+        } else if (result.status === "rejected") {
+          setPending(null);
+          setError("The host declined your request.");
+        }
+      } catch { /* Retry on the next poll. */ }
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), 2500);
+    return () => window.clearInterval(timer);
+  }, [pending, roomId]);
+
+  const requestToJoin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy("join");
+    try {
+      const response = await fetch(`${API_BASE}/rooms/${roomId}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName, inviteCode: invite }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Couldn't request access.");
+      setPending({ requestId: result.requestId, requestToken: result.requestToken });
+      setError("Request sent. Waiting for the host.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't request access.");
+    } finally {
+      setBusy("");
+    }
+  };
 
   const approve = async (requestId: string, approveRequest: boolean) => {
     setBusy(requestId);
@@ -96,6 +139,11 @@ export default function PartyRoom() {
         <div className="eyebrow"><span className="eyebrow-line" /> {data.room.visibility.toUpperCase()} PARTY</div>
         <h1>{data.room.name}<span>.</span></h1>
         <p className="party-subtitle">{data.room.game || "Open conversation"} · {data.participants.length} / {data.room.capacity} here</p>
+        {!token && !pending && <form className="party-join-form" onSubmit={requestToJoin}>
+          <label>YOUR DISPLAY NAME<input required maxLength={24} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="What should we call you?" /></label>
+          <button className="button button-primary" type="submit" disabled={busy === "join"}>Request to join</button>
+        </form>}
+        {pending && <p className="party-feedback">Your request is waiting for the host's approval…</p>}
         <div className="party-columns">
           <section className="party-section">
             <div className="party-section-head"><span>IN THE ROOM</span><span>{data.participants.length} PARTICIPANTS</span></div>
@@ -114,7 +162,7 @@ export default function PartyRoom() {
           </section>
         </div>
         {error && <p className="party-feedback">{error}</p>}
-        <button className="button party-leave" onClick={() => void leave()} disabled={busy === "leave"}>Leave party <span>↗</span></button>
+        {token && <button className="button party-leave" onClick={() => void leave()} disabled={busy === "leave"}>Leave party <span>↗</span></button>}
       </section>
     </main>
   );
