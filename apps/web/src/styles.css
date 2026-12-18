@@ -1575,3 +1575,186 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
   .hero-cta-row .art-create,.hero-cta-row .art-explore { right: 16px !important; padding: 0 12px !important; }
   .mode-description { left: 18px !important; max-width: 44vw !important; }
 }
+
+
+/* Hero composition refinement: oversized orange title left, equal glass actions right. */
+.hero {
+  position: relative !important;
+  z-index: 2 !important;
+  overflow: visible !important;
+}
+.hero-art-panel {
+  overflow: hidden !important;
+}
+.hero-copy {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 clamp(28px, 8vw, 132px) !important;
+  display: block !important;
+}
+.hero-title {
+  position: absolute !important;
+  inset: 0 auto 0 0 !important;
+  width: 58% !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding-left: clamp(28px, 8vw, 132px) !important;
+  pointer-events: none;
+}
+.hero-word {
+  position: static !important;
+  display: block !important;
+  pointer-events: auto;
+  color: #ff914d !important;
+  text-transform: uppercase !important;
+  font-size: clamp(76px, 10.2vw, 154px) !important;
+  line-height: .82 !important;
+  letter-spacing: -.095em !important;
+  font-weight: 700 !important;
+  opacity: .96 !important;
+}
+.hero-word span { color: #ff914d !important; }
+.hero-word.active {
+  transform: translateX(8px) !important;
+  filter: drop-shadow(0 0 26px rgba(255,145,77,.2)) !important;
+}
+.mode-description {
+  position: absolute !important;
+  left: clamp(28px, 8vw, 132px) !important;
+  bottom: clamp(28px, 6vh, 76px) !important;
+  max-width: min(390px, 38vw) !important;
+  font-size: clamp(11px, .9vw, 13px) !important;
+}
+.hero-cta-row {
+  position: absolute !important;
+  top: 50% !important;
+  right: clamp(28px, 8vw, 132px) !important;
+  width: clamp(220px, 25vw, 340px) !important;
+  transform: translateY(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 16px !important;
+}
+.hero-cta-row .art-create,
+.hero-cta-row .art-explore {
+  position: static !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 58px !important;
+  height: 58px !important;
+  padding: 0 24px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  box-sizing: border-box !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  box-shadow: 0 12px 38px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+.hero-cta-row .art-create {
+  background: rgba(255,145,77,.19) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,178,122,.52) !important;
+}
+.hero-cta-row .art-explore {
+  background: rgba(255,255,255,.105) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.3) !important;
+}
+.hero-cta-row .art-create:hover,
+.hero-cta-row .art-explore:hover {
+  transform: translateY(-3px) !important;
+  background: rgba(255,255,255,.2) !important;
+  border-color: rgba(255,255,255,.5) !important;
+}
+.hero-copy > .art-credit {
+  position: absolute !important;
+  left: clamp(28px, 8vw, 132px) !important;
+  bottom: 10px !important;
+  font-size: 8px !important;
+}
+/* A soft, extended blur dissolves the artwork into the page below. */
+.hero::after {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 5 !important;
+  pointer-events: none !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: -150px !important;
+  height: 250px !important;
+  background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,.48) 42%, #000 88%) !important;
+  backdrop-filter: blur(0px) !important;
+  -webkit-backdrop-filter: blur(0px) !important;
+}
+.hero-art-panel::before {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 34% !important;
+  background: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.18) 42%, #000 100%) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.35) 35%, #000 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.35) 35%, #000 100%) !important;
+}
+.discover-section {
+  position: relative !important;
+  z-index: 1 !important;
+}
+@media (max-width: 800px) {
+  .hero-copy { padding: 0 22px !important; }
+  .hero-title {
+    width: 62% !important;
+    padding-left: 22px !important;
+    justify-content: center !important;
+  }
+  .hero-word { font-size: clamp(58px, 11vw, 88px) !important; }
+  .hero-cta-row {
+    right: 20px !important;
+    width: min(42vw, 220px) !important;
+    gap: 12px !important;
+  }
+  .hero-cta-row .art-create,
+  .hero-cta-row .art-explore {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 12px !important;
+    font-size: 10px !important;
+  }
+  .mode-description {
+    left: 22px !important;
+    bottom: 30px !important;
+    max-width: 42vw !important;
+    font-size: 9px !important;
+  }
+  .hero-copy > .art-credit {
+    left: 22px !important;
+    bottom: 10px !important;
+    font-size: 6px !important;
+  }
+  .hero::after { bottom: -105px !important; height: 190px !important; }
+  .hero-art-panel::before { height: 30% !important; }
+}
+@media (max-width: 390px) {
+  .hero-title { padding-left: 18px !important; }
+  .hero-word { font-size: clamp(52px, 10.5vw, 68px) !important; }
+  .hero-cta-row { right: 14px !important; width: 42vw !important; }
+  .hero-cta-row .art-create,.hero-cta-row .art-explore { font-size: 9px !important; }
+  .mode-description { left: 18px !important; }
+}
