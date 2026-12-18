@@ -26,7 +26,7 @@ function readInitialTheme(): Theme {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch { /* Storage can be unavailable in private browsing. */ }
-  return "dark";
+  return "light";
 }
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -40,14 +40,9 @@ function useReveal<T extends HTMLElement>() {
       el.classList.add("is-in");
       return;
     }
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-in");
-          io.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    const io = new IntersectionObserver(([entry]) => {
+      el.classList.toggle("is-in", entry.isIntersecting);
+    }, { threshold: 0.16, rootMargin: "0px 0px -8% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -87,7 +82,6 @@ function resetHeroMotion(e: ReactMouseEvent<HTMLDivElement>) {
 function App() {
   const [isReady, setIsReady] = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
-  const [loadProgress, setLoadProgress] = useState(0);
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [filter, setFilter] = useState("All rooms");
   const [query, setQuery] = useState("");
@@ -103,35 +97,24 @@ function App() {
 
   useEffect(() => {
     let frame = 0;
-    let finished = false;
-    const startedAt = performance.now();
     let fontsReady = false;
+    const startedAt = performance.now();
     document.fonts?.ready.then(() => { fontsReady = true; }).catch(() => { fontsReady = true; });
-
     const tick = (now: number) => {
       const elapsed = now - startedAt;
-      const readyToReveal = fontsReady || elapsed > 1150;
-      const nextProgress = readyToReveal ? 100 : Math.min(92, Math.round(8 + elapsed / 14));
-      setLoadProgress((current) => Math.max(current, nextProgress));
-
-      if (readyToReveal && elapsed >= (prefersReducedMotion() ? 80 : 520)) {
-        if (!finished) {
-          finished = true;
-          setLoadProgress(100);
-          setIsReady(true);
-        }
+      if ((fontsReady && elapsed > 360) || elapsed > 1250) {
+        setIsReady(true);
         return;
       }
       frame = requestAnimationFrame(tick);
     };
-
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111116" : "#f5f3f0");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
     try { localStorage.setItem(THEME_KEY, theme); } catch { /* Ignore unavailable storage. */ }
   }, [theme]);
 
@@ -190,12 +173,8 @@ function App() {
             if (event.animationName === "loader-exit") setLoaderVisible(false);
           }}
         >
-          <div className="loader-mark">meetm<span>✳</span></div>
-          <div className="loader-bottom">
-            <span>{isReady ? "READY TO CONNECT" : "PREPARING YOUR SPACE"}</span>
-            <span className="loader-number">{String(loadProgress).padStart(2, "0")}%</span>
-          </div>
-          <div className="loader-track"><span style={{ transform: `scaleX(${loadProgress / 100})` }} /></div>
+          <div className="loader-mark">meetm</div>
+          <div className="loader-spinner" aria-hidden="true"><span /></div>
         </div>
       )}
       <div className="ambient ambient-one" aria-hidden="true" />
@@ -204,7 +183,6 @@ function App() {
         <a className="wordmark" href="/" aria-label="MeetM home">meetm<span>✳</span></a>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#discover">Discover</a>
-          <a href="#how-it-works">How it works</a>
         </nav>
         <div className="topbar-actions">
           <button type="button" className="theme-toggle" onClick={switchTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
@@ -220,14 +198,12 @@ function App() {
       <main>
         <section ref={heroRef} className="hero reveal">
           <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-line" /> A LITTLE SPACE ON THE INTERNET <span className="eyebrow-index">NO. 001 / MEETM</span></div>
-            <h1>Somewhere<br />to <span className="headline-accent">connect<span className="headline-period">.</span></span></h1>
-            <p className="hero-description">For the games, the conversations, and the people you haven't met yet. Drop in, say hello, stay a little.</p>
+            <h1>Meet. Talk. <span className="headline-accent">Play.</span></h1>
+            <p className="hero-description">Temporary voice rooms for games and conversations.</p>
             <div className="hero-actions">
               <button className="button button-primary hero-cta" onClick={() => setModal("create")} onMouseMove={magnetic} onMouseLeave={magneticReset}>Start a party <span aria-hidden="true">↗</span></button>
               <a className="text-link" href="#discover">Explore open rooms <span aria-hidden="true">↓</span></a>
             </div>
-            <div className="hero-footnote"><span className="tiny-spark">✳</span> No account. No awkward setup. Just people.</div>
           </div>
           <div className="hero-art" aria-label="Abstract animated MeetM signal artwork" onMouseMove={heroMotion} onMouseLeave={resetHeroMotion}>
             <div className="art-orbit orbit-a" />
@@ -239,14 +215,11 @@ function App() {
             <div className="art-coordinate">06° 55' N<br />79° 52' E</div>
             <div className="art-caption">A SIGNAL<br />IS A START.</div>
           </div>
-          <div className="hero-side-note">A DIFFERENT WAY<br />TO MEET — 2026</div>
-          <div className="hero-bottom-rule"><span>SCROLL TO EXPLORE</span><span className="scroll-line" /><span>01 / 03</span></div>
         </section>
 
         <section ref={roomsRef} className="discover-section reveal" id="discover">
           <div className="section-heading">
-            <div><div className="eyebrow"><span className="eyebrow-line" /> THE OPEN FREQUENCY</div><h2>Find your<br /><span>kind of people.</span></h2></div>
-            <p>Little rooms, real voices.<br />There's always space to join in.</p>
+            <div><h2>Open <span>rooms.</span></h2></div>
           </div>
           <div className="room-toolbar">
             <div className="filter-tabs" role="group" aria-label="Filter rooms">
@@ -268,14 +241,9 @@ function App() {
           <div className="discover-bottom"><span>DON'T SEE YOUR ROOM?</span><button type="button" onClick={() => setModal("create")}>Make your own <span aria-hidden="true">↗</span></button></div>
         </section>
 
-        <section className="manifesto" id="how-it-works">
-          <div className="manifesto-mark">✳</div>
-          <div className="manifesto-copy"><div className="eyebrow"><span className="eyebrow-line" /> THE MEETM WAY</div><h2>Less setup.<br /><em>More showing up.</em></h2><p>MeetM is a small corner for spontaneous connection. Make a room, invite a friend, or wander into a conversation. That's the whole idea.</p></div>
-          <div className="manifesto-aside"><span>01 — MAKE A SPACE</span><span>02 — LET PEOPLE IN</span><span>03 — BE THERE</span></div>
-        </section>
       </main>
 
-      <footer className="footer"><a className="footer-logo" href="/">meetm<span>✳</span></a><span>A different way to meet.</span><span>MADE FOR THE MOMENTS BETWEEN.</span><a href="#discover">BACK TO TOP ↑</a></footer>
+      <footer className="footer"><a className="footer-logo" href="/">meetm<span>✳</span></a><span>A different way to meet.</span><a href="#discover">BACK TO TOP ↑</a></footer>
 
       {notice && <div className="toast" role="status"><span>✳</span>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
 
