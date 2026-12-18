@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -1852,4 +1853,135 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
   .hero-cta-row .art-create,
   .hero-cta-row .art-explore { width: 42vw !important; font-size: 9px !important; }
   .mode-description { left: 18px !important; max-width: 43vw !important; }
+}
+
+
+/* Editorial full-frame typography: the words are the hero artwork's focal point. */
+.hero-copy {
+  z-index: 3 !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+}
+.hero-title {
+  position: absolute !important;
+  top: clamp(38px, 7.5vh, 88px) !important;
+  left: clamp(24px, 5.5vw, 88px) !important;
+  right: 4vw !important;
+  bottom: auto !important;
+  width: auto !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: clamp(3px, .7vh, 9px) !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+}
+.hero-word {
+  appearance: none !important;
+  display: block !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #f4f1ec !important;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif !important;
+  font-size: clamp(112px, 16.2vw, 290px) !important;
+  font-weight: 800 !important;
+  line-height: .73 !important;
+  letter-spacing: -.025em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+.hero-word span {
+  color: #ff914d !important;
+  font: inherit !important;
+}
+.hero-word.active {
+  transform: none !important;
+  filter: none !important;
+}
+.mode-description { display: none !important; }
+.hero-cta-row {
+  position: absolute !important;
+  top: auto !important;
+  right: clamp(22px, 5.5vw, 88px) !important;
+  bottom: clamp(26px, 5.5vh, 66px) !important;
+  left: auto !important;
+  width: auto !important;
+  transform: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+.hero-cta-row .art-create,
+.hero-cta-row .art-explore {
+  width: clamp(170px, 15vw, 218px) !important;
+  min-width: clamp(170px, 15vw, 218px) !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  padding: 0 20px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+}
+.hero::after { z-index: 1 !important; }
+.hero-copy > .art-credit {
+  z-index: 3 !important;
+  left: clamp(24px, 5.5vw, 88px) !important;
+  bottom: 12px !important;
+  font-size: 8px !important;
+}
+@media (max-width: 800px) {
+  .hero-title {
+    top: 10vh !important;
+    left: 22px !important;
+    right: 18px !important;
+    gap: 5px !important;
+  }
+  .hero-word {
+    font-size: clamp(76px, 22.5vw, 132px) !important;
+    line-height: .76 !important;
+    letter-spacing: -.025em !important;
+  }
+  .hero-cta-row {
+    right: 18px !important;
+    bottom: 6vh !important;
+    gap: 8px !important;
+  }
+  .hero-cta-row .art-create,
+  .hero-cta-row .art-explore {
+    width: clamp(142px, 42vw, 178px) !important;
+    min-width: 0 !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 10px !important;
+    font-size: 10px !important;
+  }
+  .hero-copy > .art-credit {
+    left: 22px !important;
+    bottom: 10px !important;
+    max-width: 45vw !important;
+    font-size: 6px !important;
+  }
+}
+@media (max-width: 390px) {
+  .hero-title { top: 9vh !important; left: 18px !important; }
+  .hero-word { font-size: clamp(70px, 22vw, 88px) !important; }
+  .hero-cta-row { right: 14px !important; gap: 7px !important; }
+  .hero-cta-row .art-create,
+  .hero-cta-row .art-explore {
+    width: 43vw !important;
+    font-size: 9px !important;
+  }
 }
