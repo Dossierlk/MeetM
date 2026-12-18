@@ -2117,3 +2117,30 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
     padding-inline: 5px !important;
   }
 }
+
+
+/* Mobile title: one oversized left-aligned line; make the artwork clearer. */
+@media (max-width: 800px) {
+  .hero-art-image { opacity: .58 !important; filter: none !important; object-position: center center !important; }
+  .hero-art-panel::after {
+    background: linear-gradient(90deg, rgba(0,0,0,.48), rgba(0,0,0,.24) 58%, rgba(0,0,0,.10)) !important;
+  }
+  .hero-title {
+    top: 48% !important; left: 14px !important; right: 14px !important;
+    width: auto !important; max-width: none !important;
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+    align-items: center !important; justify-content: flex-start !important;
+    gap: clamp(2px, .8vw, 7px) !important; text-align: left !important;
+    transform: translateY(-50%) !important;
+  }
+  .hero-word {
+    flex: 0 1 auto !important; width: auto !important; max-width: none !important;
+    font-size: clamp(46px, 16.2vw, 72px) !important; line-height: .9 !important;
+    letter-spacing: -.035em !important; font-weight: 600 !important; white-space: nowrap !important;
+  }
+  .hero-cta-row { bottom: 15.5% !important; }
+}
+@media (max-width: 360px) {
+  .hero-title { left: 10px !important; right: 10px !important; gap: 1px !important; }
+  .hero-word { font-size: clamp(42px, 15.5vw, 56px) !important; letter-spacing: -.045em !important; }
+}
