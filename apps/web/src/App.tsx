@@ -84,6 +84,7 @@ function App() {
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [filter, setFilter] = useState("All rooms");
+  const [activeMode, setActiveMode] = useState<"Meet" | "Talk" | "Play">("Talk");
   const [query, setQuery] = useState("");
   const [modal, setModal] = useState<"create" | "join" | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
@@ -198,22 +199,32 @@ function App() {
       <main>
         <section ref={heroRef} className="hero reveal">
           <div className="hero-copy">
-            <h1>Meet. Talk. <span className="headline-accent">Play.</span></h1>
-            <p className="hero-description">Temporary voice rooms for games and conversations.</p>
+            <h1 className="hero-title" aria-label="Meet. Talk. Play.">
+              {(["Meet", "Talk", "Play"] as const).map((mode) => (
+                <button
+                  type="button"
+                  key={mode}
+                  className={activeMode === mode ? "hero-word active" : "hero-word"}
+                  aria-pressed={activeMode === mode}
+                  onPointerEnter={() => setActiveMode(mode)}
+                  onFocus={() => setActiveMode(mode)}
+                  onClick={() => setActiveMode(mode)}
+                >{mode}<span>.</span></button>
+              ))}
+            </h1>
+            <p className="hero-description mode-description" aria-live="polite">
+              {activeMode === "Meet" && "Find people, discover open rooms and make a new connection."}
+              {activeMode === "Talk" && "Drop into a voice room for a casual call, a catch-up or a quiet chat."}
+              {activeMode === "Play" && "Bring friends together while you play. No game required."}
+            </p>
             <div className="hero-actions">
               <button className="button button-primary hero-cta" onClick={() => setModal("create")} onMouseMove={magnetic} onMouseLeave={magneticReset}>Start a party <span aria-hidden="true">↗</span></button>
               <a className="text-link" href="#discover">Explore open rooms <span aria-hidden="true">↓</span></a>
             </div>
           </div>
-          <div className="hero-art" aria-label="Abstract animated MeetM signal artwork" onMouseMove={heroMotion} onMouseLeave={resetHeroMotion}>
-            <div className="art-orbit orbit-a" />
-            <div className="art-orbit orbit-b" />
-            <div className="art-orbit orbit-c" />
-            <div className="art-core"><span>m</span></div>
-            <div className="art-satellite satellite-a"><span className="satellite-dot" /> <span>VOICE<br />CONNECTED</span></div>
-            <div className="art-satellite satellite-b"><span className="satellite-wave">〰</span><span>FIND YOUR<br />PEOPLE</span></div>
-            <div className="art-coordinate">06° 55' N<br />79° 52' E</div>
-            <div className="art-caption">A SIGNAL<br />IS A START.</div>
+          <div className="hero-side-copy" aria-hidden="true">
+            <span className="side-copy-line" />
+            <span>ONE SPACE. ANY REASON.</span>
           </div>
         </section>
 
