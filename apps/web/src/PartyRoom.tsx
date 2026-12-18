@@ -10,6 +10,16 @@ type PartyData = {
 type JoinRequest = { id: string; displayName: string; createdAt: number };
 type ChatMessage = { id: string; participantId: string; displayName: string; text: string; createdAt: number };
 
+function initials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase() || "?";
+}
+function formatUptime(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  return [hours, minutes, secs].map((value) => String(value).padStart(2, "0")).join(":");
+}
+
 export default function PartyRoom() {
   const roomId = window.location.pathname.split("/")[2] ?? "";
   const invite = new URLSearchParams(window.location.search).get("invite") ?? sessionStorage.getItem(`meetm:${roomId}:invite`) ?? "";
@@ -22,6 +32,8 @@ export default function PartyRoom() {
   const [pending, setPending] = useState<{ requestId: string; requestToken: string } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageText, setMessageText] = useState("");
+  const [sessionStartedAt] = useState(() => Date.now());
+  const [uptime, setUptime] = useState(0);
 
   const refresh = async () => {
     try {
@@ -52,11 +64,13 @@ export default function PartyRoom() {
   }, [roomId]);
 
   useEffect(() => {
+    const timer = window.setInterval(() => setUptime(Math.floor((Date.now() - sessionStartedAt) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [sessionStartedAt]);
+
+  useEffect(() => {
     if (!token) return;
-    const heartbeat = () => fetch(`${API_BASE}/rooms/${roomId}/heartbeat`, {
-      method: "POST",
-      headers: { "X-Participant-Token": token },
-    }).catch(() => undefined);
+    const heartbeat = () => fetch(`${API_BASE}/rooms/${roomId}/heartbeat`, { method: "POST", headers: { "X-Participant-Token": token } }).catch(() => undefined);
     void heartbeat();
     const timer = window.setInterval(() => void heartbeat(), 20_000);
     return () => window.clearInterval(timer);
@@ -144,10 +158,7 @@ export default function PartyRoom() {
     if (!window.confirm("End this party for everyone?")) return;
     setBusy("end");
     try {
-      const response = await fetch(`${API_BASE}/rooms/${roomId}/end`, {
-        method: "POST",
-        headers: { "X-Participant-Token": token },
-      });
+      const response = await fetch(`${API_BASE}/rooms/${roomId}/end`, { method: "POST", headers: { "X-Participant-Token": token } });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Couldn't end the party.");
       sessionStorage.removeItem(`meetm:${roomId}:participant`);
@@ -162,11 +173,7 @@ export default function PartyRoom() {
   const leave = async () => {
     setBusy("leave");
     try {
-      if (token) await fetch(`${API_BASE}/rooms/${roomId}/leave`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ participantToken: token }),
-      });
+      if (token) await fetch(`${API_BASE}/rooms/${roomId}/leave`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ participantToken: token }) });
     } finally {
       sessionStorage.removeItem(`meetm:${roomId}:participant`);
       sessionStorage.removeItem(`meetm:${roomId}:invite`);
@@ -177,65 +184,79 @@ export default function PartyRoom() {
   const copyInvite = async () => {
     const code = sessionStorage.getItem(`meetm:${roomId}:invite`) ?? invite;
     const link = `${window.location.origin}/party/${roomId}?invite=${encodeURIComponent(code)}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setError("Invite link copied.");
-    } catch {
-      setError(link);
-    }
+    try { await navigator.clipboard.writeText(link); setError("Invite link copied."); }
+    catch { setError(link); }
   };
 
   if (error && !data) return <main className="party-page"><div className="party-panel"><p className="eyebrow">MEETM / PARTY</p><h1>Party unavailable.</h1><p>{error}</p><a className="button button-primary" href="/">Back home</a></div></main>;
   if (!data) return <main className="party-page"><div className="party-panel"><p className="eyebrow">MEETM / PARTY</p><h1>Joining the signal…</h1></div></main>;
 
   const isHost = data.isHost;
-
   return (
-    <main className="party-page">
-      <div className="party-top"><a className="footer-logo" href="/">Meet<span>✳</span>M</a><span>LIVE PARTY / {data.room.id.toUpperCase()}</span></div>
-      <section className="party-panel">
-        <div className="eyebrow"><span className="eyebrow-line" /> {data.room.visibility.toUpperCase()} PARTY</div>
-        <h1>{data.room.name}<span>.</span></h1>
-        <p className="party-subtitle">{data.room.game || "Open conversation"} · {data.participants.length} / {data.room.capacity} here</p>
-        {!token && !pending && <form className="party-join-form" onSubmit={requestToJoin}>
-          <label>YOUR DISPLAY NAME<input required maxLength={24} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="What should we call you?" /></label>
-          <button className="button button-primary" type="submit" disabled={busy === "join"}>Request to join</button>
-        </form>}
-        {pending && <p className="party-feedback">Your request is waiting for the host's approval…</p>}
-        <div className="party-columns">
-          <section className="party-section">
-            <div className="party-section-head"><span>IN THE ROOM</span><span>{data.participants.length} PARTICIPANTS</span></div>
-            {data.participants.map((person) => <div className="party-person" key={person.id}><span className="party-avatar">{person.displayName.slice(0,1).toUpperCase()}</span><span>{person.displayName}</span>{person.isHost && <small>HOST</small>}</div>)}
-            {isHost && data.room.visibility === "private" && <button className="button party-secondary" onClick={copyInvite}>Copy invite link ↗</button>}
-          </section>
-          <section className="party-section">
-            <div className="party-section-head"><span>ROOM ACTIVITY</span><span>LIVE</span></div>
-            {isHost && <>
-              <p className="party-note">JOIN REQUESTS</p>
-              {requests.length === 0 && <p className="party-muted">No pending requests.</p>}
-              {requests.map((request) => <div className="party-request" key={request.id}><span>{request.displayName}</span><button disabled={busy === request.id} onClick={() => void approve(request.id, true)}>Allow</button><button disabled={busy === request.id} onClick={() => void approve(request.id, false)}>Decline</button></div>)}
-            </>}
-            {token && <div className="party-chat">
-              <div className="party-section-head"><span>ROOM CHAT</span><span>{messages.length} / 100</span></div>
-              <div className="party-chat-messages">
-                {messages.length === 0 && <p className="party-muted">No messages yet. Start the conversation.</p>}
-                {messages.map((message) => <div className="party-chat-message" key={message.id}><b>{message.displayName}</b><p>{message.text}</p></div>)}
-              </div>
-              <form className="party-chat-form" onSubmit={sendMessage}>
-                <input value={messageText} onChange={(event) => setMessageText(event.target.value)} maxLength={500} placeholder="Write a message…" aria-label="Write a message" />
-                <button type="submit" disabled={!messageText.trim()}>Send ↗</button>
-              </form>
-            </div>}
-            <div className="party-voice-state"><span className="party-live-dot" /><div><b>Voice is not connected yet</b><small>Live voice will be enabled after the media service is configured.</small></div></div>
-            <p className="party-muted">Room membership and text chat are live. Voice still needs the media service connection.</p>
-          </section>
-        </div>
-        {error && <p className="party-feedback">{error}</p>}
-        {token && <div className="party-footer-actions">
-          {isHost && <button className="button party-end" onClick={() => void endParty()} disabled={busy === "end"}>End party for everyone</button>}
-          <button className="button party-leave" onClick={() => void leave()} disabled={busy === "leave"}>Leave party <span>↗</span></button>
-        </div>}
-      </section>
+    <main className="party-room-shell">
+      <header className="party-room-topbar">
+        <a className="footer-logo" href="/">Meet<span>✳</span>M</a>
+        <div className="party-room-live"><i /> {data.room.visibility.toUpperCase()} PARTY <span>·</span> {data.room.id.toUpperCase()}</div>
+        <div className="party-top-uptime"><span>SESSION</span><b>{formatUptime(uptime)}</b></div>
+      </header>
+
+      <div className="party-room-layout">
+        <aside className="party-info-panel">
+          <div className="party-panel-kicker">PARTY INFORMATION</div>
+          <h1 className="party-room-title">{data.room.name}<span>.</span></h1>
+          <div className="party-info-block"><span>MEMBERS</span><strong>{data.participants.length} <small>/ {data.room.capacity}</small></strong></div>
+          <div className="party-info-block"><span>UPTIME</span><strong className="party-uptime-value">{formatUptime(uptime)}</strong></div>
+          <div className="party-info-block"><span>GAME PLAYING</span><strong>{data.room.game || "Not specified"}</strong></div>
+          <div className="party-info-block"><span>VISIBILITY</span><strong>{data.room.visibility === "public" ? "Public" : "Private"}</strong></div>
+          <div className="party-info-note"><span>DESCRIPTION</span><p>No description added.</p></div>
+          {isHost && data.room.visibility === "private" && <button className="party-outline-button" onClick={copyInvite}>Copy invite link ↗</button>}
+          {isHost && <div className="party-requests-block">
+            <div className="party-panel-kicker">JOIN REQUESTS <span>{requests.length}</span></div>
+            {requests.length === 0 && <p className="party-muted">No pending requests.</p>}
+            {requests.map((request) => <div className="party-request" key={request.id}><span>{request.displayName}</span><button disabled={busy === request.id} onClick={() => void approve(request.id, true)}>Allow</button><button disabled={busy === request.id} onClick={() => void approve(request.id, false)}>Decline</button></div>)}
+          </div>}
+          {error && <p className="party-feedback">{error}</p>}
+        </aside>
+
+        <section className="party-stage">
+          <div className="party-stage-heading"><div><span className="party-panel-kicker">THE ROOM</span><h2>Participants <span>{data.participants.length.toString().padStart(2, "0")}</span></h2></div><span className="party-stage-capacity">{data.participants.length} / {data.room.capacity} IN ROOM</span></div>
+          {!token && !pending && <form className="party-join-form party-join-inline" onSubmit={requestToJoin}>
+            <label>YOUR DISPLAY NAME<input required maxLength={24} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="What should we call you?" /></label>
+            <button className="button button-primary" type="submit" disabled={busy === "join"}>Request to join</button>
+          </form>}
+          {pending && <p className="party-feedback">Your request is waiting for the host's approval…</p>}
+          <div className={`party-participant-grid count-${Math.min(data.participants.length, 4)}`}>
+            {data.participants.map((person, index) => <article className="party-participant-tile" key={person.id}>
+              <div className={`party-participant-avatar avatar-${index % 5}`}>{initials(person.displayName)}</div>
+              <div className="party-participant-meta"><strong>{person.displayName}</strong><span>{person.isHost ? "HOST" : "PARTICIPANT"}</span></div>
+              <div className="party-camera-state">CAMERA OFF</div>
+            </article>)}
+            {Array.from({ length: Math.max(0, Math.min(4, data.room.capacity) - data.participants.length) }).map((_, index) => <div className="party-empty-tile" key={index}><span>+</span><small>WAITING FOR SOMEONE</small></div>)}
+          </div>
+          <div className="party-media-notice"><span className="party-media-pulse" /><div><strong>Video tiles are ready for the media connection</strong><p>Camera and microphone controls will activate when the LiveKit call is connected.</p></div></div>
+          {token && <div className="party-call-controls">
+            <button type="button" disabled title="Available after LiveKit connection"><span>⌁</span><small>MIC</small></button>
+            <button type="button" disabled title="Available after LiveKit connection"><span>▣</span><small>CAMERA</small></button>
+            <button type="button" disabled title="Available after LiveKit connection"><span>▤</span><small>SHARE</small></button>
+            {isHost && <button className="party-end-control" onClick={() => void endParty()} disabled={busy === "end"}><span>×</span><small>END PARTY</small></button>}
+            <button className="party-leave-control" onClick={() => void leave()} disabled={busy === "leave"}><span>↗</span><small>LEAVE</small></button>
+          </div>}
+        </section>
+
+        <aside className="party-chat-panel">
+          <div className="party-chat-panel-head"><div><span className="party-panel-kicker">THE CONVERSATION</span><h2>Live chat</h2></div><span className="party-chat-live"><i /> LIVE</span></div>
+          {token ? <>
+            <div className="party-chat-messages party-chat-full">
+              {messages.length === 0 && <p className="party-muted">No messages yet. Start the conversation.</p>}
+              {messages.map((message) => <div className="party-chat-message" key={message.id}><b>{message.displayName}</b><p>{message.text}</p><time>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></div>)}
+            </div>
+            <form className="party-chat-form party-chat-full-form" onSubmit={sendMessage}>
+              <input value={messageText} onChange={(event) => setMessageText(event.target.value)} maxLength={500} placeholder="Message the party…" aria-label="Write a message" />
+              <button type="submit" disabled={!messageText.trim()} aria-label="Send message">↗</button>
+            </form>
+          </> : <p className="party-muted">Join the party to take part in chat.</p>}
+        </aside>
+      </div>
     </main>
   );
 }
