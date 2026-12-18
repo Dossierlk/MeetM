@@ -7,6 +7,7 @@ interface Participant {
   token: string;
   isHost: boolean;
   joinedAt: number;
+  lastSeenAt: number;
 }
 interface JoinRequest {
   id: string;
@@ -97,7 +98,26 @@ export class MeetMRooms {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
-    const parties = await this.all();
+    let parties = await this.all();
+    const now = Date.now();
+    let changed = false;
+    for (const party of parties) {
+      const before = party.participants.length;
+      party.participants = party.participants.filter((participant) => now - participant.lastSeenAt < 90_000);
+      if (party.participants.length !== before) {
+        changed = true;
+        if (!party.participants.some((participant) => participant.isHost) && party.participants.length) {
+          party.participants[0].isHost = true;
+        }
+      }
+      const oldRequestCount = party.requests.length;
+      party.requests = party.requests.filter((entry) => now - entry.createdAt < 5 * 60_000);
+      if (party.requests.length !== oldRequestCount) changed = true;
+    }
+    const activeParties = parties.filter((party) => party.participants.length > 0);
+    if (activeParties.length !== parties.length) changed = true;
+    parties = activeParties;
+    if (changed) await this.save(parties);
 
     if (path === "/rooms" && method === "GET") {
       return this.json(parties.filter((p) => p.visibility === "public").map((p) => this.safe(p)));
@@ -117,14 +137,14 @@ export class MeetMRooms {
       const inviteCode = this.token().slice(0, 12);
       const party: Party = {
         id, name, visibility, game, capacity, createdAt: Date.now(), inviteCode, requests: [], messages: [],
-        participants: [{ id: crypto.randomUUID(), displayName, token: participantToken, isHost: true, joinedAt: Date.now() }],
+        participants: [{ id: crypto.randomUUID(), displayName, token: participantToken, isHost: true, joinedAt: Date.now(), lastSeenAt: Date.now() }],
       };
       parties.push(party);
       await this.save(parties);
       return this.json({ room: this.safe(party), participantToken, inviteCode: visibility === "private" ? inviteCode : undefined }, 201);
     }
 
-    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave|messages|end))?(?:\/([a-zA-Z0-9-]+))?$/);
+    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave|messages|end|heartbeat))?(?:\/([a-zA-Z0-9-]+))?$/);
     if (!match) return this.json({ error: "Not found" }, 404);
     const [, roomId, action, requestId] = match;
     const party = parties.find((p) => p.id === roomId);
@@ -166,6 +186,14 @@ export class MeetMRooms {
     }
 
 
+    if (action === "heartbeat" && method === "POST") {
+      const participant = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token"));
+      if (!participant) return this.json({ error: "Participant not found." }, 403);
+      participant.lastSeenAt = Date.now();
+      await this.save(parties);
+      return this.json({ ok: true, serverTime: participant.lastSeenAt });
+    }
+
     if (action === "messages" && method === "GET") {
       const participant = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token"));
       if (!participant) return this.json({ error: "Join this party to read chat." }, 403);
@@ -206,7 +234,7 @@ export class MeetMRooms {
       const [entry] = party.requests.splice(entryIndex, 1);
       if (body?.approve === true) {
         if (party.participants.length >= party.capacity) return this.json({ error: "This party is full." }, 409);
-        const participant: Participant = { id: crypto.randomUUID(), displayName: entry.displayName, token: entry.token, isHost: false, joinedAt: Date.now() };
+        const participant: Participant = { id: crypto.randomUUID(), displayName: entry.displayName, token: entry.token, isHost: false, joinedAt: Date.now(), lastSeenAt: Date.now() };
         party.participants.push(participant);
         await this.save(parties);
         return this.json({ approved: true, participantToken: participant.token });
