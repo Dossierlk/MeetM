@@ -597,3 +597,46 @@ body,.site-shell { background: var(--bg); color: var(--text); }
 @media (max-width: 700px) {
   .hero-side-copy { position: static; margin-top: 48px; }
 }
+
+
+/* Classical artwork anchors the Meet / Talk / Play statement. */
+.hero { padding-top: clamp(86px,10vh,130px); padding-bottom: clamp(80px,9vh,120px); }
+.hero-copy { max-width: 100%; }
+.hero-title { margin-bottom: clamp(24px,3vw,42px) !important; }
+.hero-artwork {
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 0 clamp(26px,3vw,42px);
+  overflow: hidden;
+  background: #eee5d4;
+  position: relative;
+}
+.hero-artwork img {
+  display: block;
+  width: 100%;
+  height: clamp(230px,38vw,500px);
+  object-fit: contain;
+  object-position: center;
+  transition: transform 1.1s cubic-bezier(.16,1,.3,1), filter .8s ease;
+}
+.hero-artwork figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 15px 12px;
+  color: #4a443a;
+  background: #eee5d4;
+  font: 8px var(--mono);
+  letter-spacing: .12em;
+}
+.hero-artwork figcaption span { opacity: .65; text-align: right; }
+@media (hover: hover) and (pointer: fine) {
+  .hero-artwork:hover img { transform: scale(1.018); }
+}
+@media (max-width: 700px) {
+  .hero { padding-top: 78px; padding-bottom: 72px; }
+  .hero-artwork { margin-bottom: 24px; }
+  .hero-artwork img { height: clamp(190px,57vw,300px); }
+  .hero-artwork figcaption { padding: 9px 10px; font-size: 7px; letter-spacing: .07em; }
+  .mode-description { min-height: 5em; }
+}
