@@ -202,31 +202,6 @@ function App() {
       <div className="ambient ambient-two" aria-hidden="true" />
       <main>
         <section ref={heroRef} className="hero reveal">
-          <div className="hero-copy">
-            <h1 className="hero-title" aria-label="Meet. Talk. Play.">
-              {(["Meet", "Talk", "Play"] as const).map((mode) => (
-                <button
-                  type="button"
-                  key={mode}
-                  className={activeMode === mode ? "hero-word active" : "hero-word"}
-                  aria-pressed={activeMode === mode}
-                  onPointerEnter={() => activateMode(mode)}
-                  onFocus={() => activateMode(mode)}
-                  onClick={() => activateMode(mode)}
-                >{mode}<span>.</span></button>
-              ))}
-            </h1>
-            <p className="hero-description mode-description" aria-live="polite">
-              {activeMode === "Meet" && "Find people, discover open rooms and make a new connection."}
-              {activeMode === "Talk" && "Drop into a voice room for a casual call, a catch-up or a quiet chat."}
-              {activeMode === "Play" && "Bring friends together while you play. No game required."}
-            </p>
-            <div className="hero-cta-row">
-              <button type="button" className="button button-primary art-create" onClick={() => setModal("create")}>Create Party</button>
-              <a className="button art-explore" href="#discover">Explore open rooms</a>
-            </div>
-            <div className="art-credit"><span>*</span><span>{artwork.title} — {artwork.artist}, {artwork.date}</span></div>
-          </div>
           <div className="hero-art-panel">
             <img
               className="hero-art-image"
@@ -236,6 +211,31 @@ function App() {
               fetchPriority="high"
               decoding="async"
             />
+            <div className="hero-copy">
+              <h1 className="hero-title" aria-label="Meet. Talk. Play.">
+                {(["Meet", "Talk", "Play"] as const).map((mode) => (
+                  <button
+                    type="button"
+                    key={mode}
+                    className={activeMode === mode ? "hero-word active" : "hero-word"}
+                    aria-pressed={activeMode === mode}
+                    onPointerEnter={() => activateMode(mode)}
+                    onFocus={() => activateMode(mode)}
+                    onClick={() => activateMode(mode)}
+                  >{mode}<span>.</span></button>
+                ))}
+              </h1>
+              <p className="hero-description mode-description" aria-live="polite">
+                {activeMode === "Meet" && "Find people, discover open rooms and make a new connection."}
+                {activeMode === "Talk" && "Drop into a voice room for a casual call, a catch-up or a quiet chat."}
+                {activeMode === "Play" && "Bring friends together while you play. No game required."}
+              </p>
+              <div className="hero-cta-row">
+                <button type="button" className="button button-primary art-create" onClick={() => setModal("create")}>Create Party</button>
+                <a className="button art-explore" href="#discover">Explore open rooms</a>
+              </div>
+              <div className="art-credit"><span>*</span><span>{artwork.title} — {artwork.artist}, {artwork.date}</span></div>
+            </div>
           </div>
         </section>
 
