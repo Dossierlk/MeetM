@@ -1758,3 +1758,98 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
   .hero-cta-row .art-create,.hero-cta-row .art-explore { font-size: 9px !important; }
   .mode-description { left: 18px !important; }
 }
+
+
+/* Final hero layout: generous stacked title, paired actions at bottom-right. */
+.hero-copy {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+}
+.hero-title {
+  position: absolute !important;
+  top: clamp(38px, 8vh, 100px) !important;
+  left: clamp(28px, 8vw, 132px) !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: auto !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: clamp(9px, 1.7vh, 20px) !important;
+  padding: 0 !important;
+}
+.hero-word {
+  font-size: clamp(82px, 10.8vw, 160px) !important;
+  line-height: .82 !important;
+  letter-spacing: -.085em !important;
+}
+.mode-description {
+  left: clamp(30px, 8vw, 132px) !important;
+  top: auto !important;
+  bottom: clamp(30px, 6vh, 76px) !important;
+  max-width: min(390px, 38vw) !important;
+}
+.hero-cta-row {
+  top: auto !important;
+  right: clamp(26px, 6vw, 96px) !important;
+  bottom: clamp(28px, 6vh, 76px) !important;
+  width: auto !important;
+  transform: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+.hero-cta-row .art-create,
+.hero-cta-row .art-explore {
+  width: clamp(170px, 15vw, 220px) !important;
+  min-width: clamp(170px, 15vw, 220px) !important;
+  height: 58px !important;
+  min-height: 58px !important;
+}
+.hero-copy > .art-credit {
+  left: clamp(28px, 8vw, 132px) !important;
+  bottom: 10px !important;
+}
+@media (max-width: 800px) {
+  .hero-title {
+    top: 9vh !important;
+    left: 22px !important;
+    gap: clamp(8px, 1.5vh, 14px) !important;
+  }
+  .hero-word { font-size: clamp(66px, 12vw, 100px) !important; }
+  .mode-description {
+    left: 22px !important;
+    bottom: 14vh !important;
+    max-width: 46vw !important;
+    font-size: 9px !important;
+  }
+  .hero-cta-row {
+    right: 20px !important;
+    bottom: 6vh !important;
+    gap: 8px !important;
+  }
+  .hero-cta-row .art-create,
+  .hero-cta-row .art-explore {
+    width: clamp(130px, 34vw, 175px) !important;
+    min-width: 0 !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 10px !important;
+    font-size: 10px !important;
+  }
+  .hero-copy > .art-credit { left: 22px !important; bottom: 10px !important; }
+}
+@media (max-width: 390px) {
+  .hero-title { left: 18px !important; top: 8vh !important; }
+  .hero-word { font-size: clamp(58px, 13vw, 78px) !important; }
+  .hero-cta-row { right: 14px !important; gap: 7px !important; }
+  .hero-cta-row .art-create,
+  .hero-cta-row .art-explore { width: 42vw !important; font-size: 9px !important; }
+  .mode-description { left: 18px !important; max-width: 43vw !important; }
+}
