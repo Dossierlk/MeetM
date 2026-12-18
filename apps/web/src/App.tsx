@@ -4,20 +4,16 @@ import type { CSSProperties, FormEvent, MouseEvent as ReactMouseEvent } from "re
 type Room = {
   id: string;
   name: string;
-  detail: string;
-  game: string;
-  people: number;
+  game?: string;
+  participantCount: number;
   capacity: number;
+  visibility: "public" | "private";
+  status: "active" | "ending";
   kind: "Gaming" | "Chill";
   accent: string;
 };
-
-const rooms: Room[] = [
-  { id: "1", name: "After hours", detail: "A few rounds, no pressure. Good people, better comms.", game: "VALORANT", people: 4, capacity: 12, kind: "Gaming", accent: "violet" },
-  { id: "2", name: "Just talk", detail: "No agenda tonight. Come hang for a while.", game: "OPEN ROOM", people: 2, capacity: 8, kind: "Chill", accent: "peach" },
-  { id: "3", name: "The lobby", detail: "Building worlds and looking for one more.", game: "MINECRAFT", people: 5, capacity: 12, kind: "Gaming", accent: "lime" },
-  { id: "4", name: "Late night radio", detail: "Music talk, random stories, zero rush.", game: "OPEN ROOM", people: 3, capacity: 8, kind: "Chill", accent: "blue" },
-];
+const API_BASE = (import.meta.env.VITE_API_URL ?? "/api").replace(/\\/$/, "");
+const roomAccent = ["violet", "peach", "lime", "blue"] as const;
 
 
 const artworks = [
@@ -85,6 +81,9 @@ function App() {
   const [isReady, setIsReady] = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [filter, setFilter] = useState("All rooms");
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [roomsError, setRoomsError] = useState("");
   const [activeMode, setActiveMode] = useState<"Meet" | "Talk" | "Play">("Talk");
   // Fixed featured artwork: same image on every load and refresh.
   const artwork = artworks[1];
@@ -93,11 +92,36 @@ function App() {
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [notice, setNotice] = useState("");
   const [partyName, setPartyName] = useState("");
+  const [hostName, setHostName] = useState("");
   const [guestName, setGuestName] = useState("");
   const [partyType, setPartyType] = useState<"Public" | "Private">("Public");
   const [game, setGame] = useState("");
   const heroRef = useReveal<HTMLElement>();
   const roomsRef = useReveal<HTMLElement>();
+
+  const loadRooms = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/rooms`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Rooms service is unavailable.");
+      const data = await response.json() as Room[];
+      setRooms(data.map((room, index) => ({
+        ...room,
+        kind: room.game ? "Gaming" : "Chill",
+        accent: roomAccent[index % roomAccent.length],
+      })));
+      setRoomsError("");
+    } catch {
+      setRoomsError("Can't connect to the rooms service right now.");
+    } finally {
+      setRoomsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadRooms();
+    const timer = window.setInterval(() => void loadRooms(), 8000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Always start at the top: no browser scroll restoration, and reset after the loader.
   useEffect(() => {
@@ -153,9 +177,9 @@ function App() {
 
   const filteredRooms = useMemo(() => rooms.filter((room) => {
     const matchesFilter = filter === "All rooms" || room.kind === filter;
-    const matchesQuery = `${room.name} ${room.game} ${room.detail}`.toLowerCase().includes(query.toLowerCase());
+    const matchesQuery = `${room.name} ${room.game ?? ""}`.toLowerCase().includes(query.toLowerCase());
     return matchesFilter && matchesQuery;
-  }), [filter, query]);
+  }), [rooms, filter, query]);
 
   const openJoin = (room: Room) => {
     setSelectedRoom(room);
@@ -166,15 +190,40 @@ function App() {
   const activateMode = (mode: "Meet" | "Talk" | "Play") => {
     setActiveMode(mode);
   };
-  const handleCreate = (event: FormEvent<HTMLFormElement>) => {
+  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setModal(null);
-    setNotice("Party creation preview only — room services aren't connected yet.");
+    try {
+      const response = await fetch(`${API_BASE}/rooms`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: partyName, displayName: hostName, visibility: partyType.toLowerCase(), game, capacity: 8 }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Couldn't create the party.");
+      sessionStorage.setItem(`meetm:${data.room.id}:participant`, data.participantToken);
+      if (data.inviteCode) sessionStorage.setItem(`meetm:${data.room.id}:invite`, data.inviteCode);
+      window.location.href = `/party/${data.room.id}`;
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Couldn't create the party.");
+    }
   };
-  const handleJoin = (event: FormEvent<HTMLFormElement>) => {
+  const handleJoin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setModal(null);
-    setNotice("Join request preview only — live room requests aren't connected yet.");
+    if (!selectedRoom) return;
+    try {
+      const response = await fetch(`${API_BASE}/rooms/${selectedRoom.id}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: guestName }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Couldn't send the join request.");
+      sessionStorage.setItem(`meetm:${selectedRoom.id}:pending`, JSON.stringify({ requestId: data.requestId, requestToken: data.requestToken }));
+      setModal(null);
+      setNotice("Join request sent. Waiting for the host to approve.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Couldn't send the join request.");
+    }
   };
 
   return (
@@ -243,16 +292,18 @@ function App() {
             </div>
             <label className="search-box"><span aria-hidden="true">⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a room..." aria-label="Search rooms" /><kbd>/</kbd></label>
           </div>
-          <div className="room-list-heading"><span>ROOMS OPEN RIGHT NOW</span><span><i className="live-dot" /> {filteredRooms.length} SIGNALS FOUND</span></div>
+          <div className="room-list-heading"><span>ROOMS OPEN RIGHT NOW</span><span><i className="live-dot" /> {filteredRooms.length} LIVE ROOMS</span></div>
           <div className="room-grid">
-            {filteredRooms.map((room, index) => (
+            {roomsLoading && <div className="empty-state"><span>◌</span><h3>Finding open rooms.</h3><p>Connecting to the live room directory…</p></div>}
+            {!roomsLoading && roomsError && <div className="empty-state"><span>!</span><h3>Rooms unavailable.</h3><p>{roomsError}</p><button className="text-link" onClick={() => { setRoomsLoading(true); void loadRooms(); }}>Try again</button></div>}
+            {!roomsLoading && !roomsError && filteredRooms.map((room, index) => (
               <article className={`room-card room-${room.accent}`} key={room.id} style={{ "--delay": `${index * 90}ms` } as CSSProperties} onMouseMove={spotlight}>
                 <div className="room-card-top"><span className="room-kind">{room.kind === "Gaming" ? "◈" : "◌"} &nbsp;{room.kind}</span><span className="room-number">0{index + 1} / 0{rooms.length}</span></div>
-                <div className="room-visual"><div className="visual-rings"><span /><span /><span /></div><div className="visual-symbol">{room.kind === "Gaming" ? "⌘" : "〰"}</div><span className="visual-code">{room.game}</span></div>
-                <div className="room-card-content"><div className="room-title-line"><h3>{room.name}</h3><span className="room-people">{String(room.people).padStart(2, "0")} <small>/ {String(room.capacity).padStart(2, "0")}</small></span></div><p>{room.detail}</p><div className="room-card-bottom"><span className="room-status"><i className="live-dot" /> OPEN TO JOIN</span><button type="button" className="join-button" onClick={() => openJoin(room)}>Request to join</button></div></div>
+                <div className="room-visual"><div className="visual-rings"><span /><span /><span /></div><div className="visual-symbol">{room.kind === "Gaming" ? "⌘" : "〰"}</div><span className="visual-code">{room.game || "OPEN ROOM"}</span></div>
+                <div className="room-card-content"><div className="room-title-line"><h3>{room.name}</h3><span className="room-people">{String(room.participantCount).padStart(2, "0")} <small>/ {String(room.capacity).padStart(2, "0")}</small></span></div><p>{room.visibility === "public" ? "A public room. Send a request to join the conversation." : "Private room"}</p><div className="room-card-bottom"><span className="room-status"><i className="live-dot" /> OPEN TO JOIN</span><button type="button" className="join-button" onClick={() => openJoin(room)}>Request to join</button></div></div>
               </article>
             ))}
-            {filteredRooms.length === 0 && <div className="empty-state"><span>∅</span><h3>No signals here.</h3><p>Try another search or switch the filter.</p><button className="text-link" onClick={() => { setQuery(""); setFilter("All rooms"); }}>Clear filters</button></div>}
+            {!roomsLoading && !roomsError && filteredRooms.length === 0 && <div className="empty-state"><span>∅</span><h3>No open rooms yet.</h3><p>There aren't any public parties right now. Start one and invite people in.</p><button className="text-link" onClick={() => setModal("create")}>Create the first room</button></div>}
           </div>
           <div className="discover-bottom"><span>DON'T SEE YOUR ROOM?</span><button type="button" onClick={() => setModal("create")}>Make your own</button></div>
         </section>
@@ -271,12 +322,13 @@ function App() {
           <p className="dialog-intro">{modal === "create" ? "Give your room a name. Your people will find their way in." : "Leave a name so the room knows who's dropping by."}</p>
           <form onSubmit={modal === "create" ? handleCreate : handleJoin}>
             {modal === "create" ? <>
+              <label className="field-label">YOUR DISPLAY NAME<input required maxLength={24} value={hostName} onChange={(e) => setHostName(e.target.value)} placeholder="What should we call you?" /></label>
               <label className="field-label">ROOM NAME<input required maxLength={36} value={partyName} onChange={(e) => setPartyName(e.target.value)} placeholder="e.g. The midnight club" /></label>
               <label className="field-label">PLAYING SOMETHING? <span className="optional">OPTIONAL</span><input maxLength={40} value={game} onChange={(e) => setGame(e.target.value)} placeholder="Game or leave blank" /></label>
               <div className="field-label">WHO CAN FIND IT?<div className="privacy-options"><button type="button" className={partyType === "Public" ? "privacy-option selected" : "privacy-option"} onClick={() => setPartyType("Public")}><span>◉</span><b>Public</b><small>Visible to everyone</small></button><button type="button" className={partyType === "Private" ? "privacy-option selected" : "privacy-option"} onClick={() => setPartyType("Private")}><span>⌁</span><b>Private</b><small>Invite link only</small></button></div></div>
             </> : <label className="field-label">YOUR DISPLAY NAME<input required maxLength={24} value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="What should we call you?" autoFocus /></label>}
             <button className="button button-primary dialog-submit" type="submit">{modal === "create" ? "Continue to your party" : "Send join request"}</button>
-            <p className="demo-note">Preview mode · Live rooms aren't connected yet.</p>
+            <p className="demo-note">Temporary guest identity · No account required.</p>
           </form>
         </section>
       </div>}
