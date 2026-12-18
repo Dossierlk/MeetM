@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-const API_BASE = (import.meta.env.VITE_API_URL ?? "/api").replace(/\\/$/, "");
+const API_BASE = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
 type PartyData = {
   room: { id: string; name: string; visibility: "public" | "private"; game?: string; participantCount: number; capacity: number };
   isHost: boolean;
