@@ -207,19 +207,7 @@ function App() {
       <div className="ambient ambient-one" aria-hidden="true" />
       <div className="ambient ambient-two" aria-hidden="true" />
       <header className="topbar">
-        <a className="wordmark" href="/" aria-label="MeetM home">Meet<span className="wordmark-comma">\'</span>M<span>✳</span></a>
-        <nav className="main-nav" aria-label="Main navigation">
-          <a href="#discover">Discover</a>
-        </nav>
-        <div className="topbar-actions">
-          <button type="button" className="theme-toggle" onClick={switchTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
-            <span className="theme-icon" aria-hidden="true">{theme === "dark" ? "☼" : "☾"}</span>
-            <span>{theme === "dark" ? "Light" : "Dark"}</span>
-          </button>
-          <button type="button" className="button button-primary nav-create" onClick={() => setModal("create")} onMouseMove={magnetic} onMouseLeave={magneticReset}>
-            <span>Create Party</span>
-          </button>
-        </div>
+        <a className="wordmark" href="/" aria-label="MeetM home">Meet<span className="wordmark-comma">&#39;</span>M<span>✳</span></a>
       </header>
 
       <main>
@@ -243,12 +231,8 @@ function App() {
               {activeMode === "Talk" && "Drop into a voice room for a casual call, a catch-up or a quiet chat."}
               {activeMode === "Play" && "Bring friends together while you play. No game required."}
             </p>
-            <div className="hero-actions">
-              <a className="text-link hero-open-link" href="#discover">Open rooms</a>
-            </div>
           </div>
           <div className="hero-art-panel">
-            <button type="button" className="button button-primary art-create" onClick={() => setModal("create")}>Create Party</button>
             <img
               className="hero-art-image"
               src={artwork.src}
@@ -257,7 +241,6 @@ function App() {
               fetchPriority="high"
               decoding="async"
             />
-            <a className="button art-explore" href="#discover">Explore open rooms</a>
             <div className="art-credit"><span>*</span><span>{artwork.title} — {artwork.artist}, {artwork.date}</span></div>
           </div>
         </section>
@@ -288,7 +271,7 @@ function App() {
 
       </main>
 
-      <footer className="footer"><a className="footer-logo" href="/">Meet<span className="wordmark-comma">\'</span>M<span>✳</span></a><span>A different way to meet.</span><a href="#discover">BACK TO TOP</a></footer>
+      <footer className="footer"><a className="footer-logo" href="/">Meet<span className="wordmark-comma">&#39;</span>M<span>✳</span></a><span>A different way to meet.</span><a href="#discover">BACK TO TOP</a></footer>
 
       {notice && <div className="toast" role="status"><span>✳</span>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
 
