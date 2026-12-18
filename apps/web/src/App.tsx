@@ -20,7 +20,7 @@ const rooms: Room[] = [
   { id: "4", name: "Late night radio", detail: "Music talk, random stories, zero rush.", game: "OPEN ROOM", people: 3, capacity: 8, kind: "Chill", accent: "blue" },
 ];
 
-const THEME_KEY = "meetm-theme";
+const THEME_KEY = "meetm-theme-v2";
 function readInitialTheme(): Theme {
   try {
     const saved = localStorage.getItem(THEME_KEY);
