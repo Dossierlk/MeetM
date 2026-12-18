@@ -2391,3 +2391,11 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
     transform: translateY(-56px);
   }
 }
+
+/* ===== Mobile: hero fills the full screen ===== */
+@media (max-width: 700px) {
+  .hero {
+    min-height: 100svh !important;
+    box-sizing: border-box;
+  }
+}

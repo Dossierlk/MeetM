@@ -99,6 +99,16 @@ function App() {
   const heroRef = useReveal<HTMLElement>();
   const roomsRef = useReveal<HTMLElement>();
 
+  // Always start at the top: no browser scroll restoration, and reset after the loader.
+  useEffect(() => {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, []);
+
+  useEffect(() => {
+    if (isReady && !window.location.hash) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [isReady]);
+
   useEffect(() => {
     let frame = 0;
     let fontsReady = false;
