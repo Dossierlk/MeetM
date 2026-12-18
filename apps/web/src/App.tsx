@@ -221,10 +221,13 @@ function App() {
               {activeMode === "Talk" && "Drop into a voice room for a casual call, a catch-up or a quiet chat."}
               {activeMode === "Play" && "Bring friends together while you play. No game required."}
             </p>
+            <div className="hero-cta-row">
+              <button type="button" className="button button-primary art-create" onClick={() => setModal("create")}>Create Party</button>
+              <a className="button art-explore" href="#discover">Explore open rooms</a>
+            </div>
+            <div className="art-credit"><span>*</span><span>{artwork.title} — {artwork.artist}, {artwork.date}</span></div>
           </div>
           <div className="hero-art-panel">
-            <button type="button" className="button button-primary art-create" onClick={() => setModal("create")}>Create Party</button>
-            <a className="button art-explore" href="#discover">Explore open rooms</a>
             <img
               className="hero-art-image"
               src={artwork.src}
@@ -233,7 +236,6 @@ function App() {
               fetchPriority="high"
               decoding="async"
             />
-            <div className="art-credit"><span>*</span><span>{artwork.title} — {artwork.artist}, {artwork.date}</span></div>
           </div>
         </section>
 
