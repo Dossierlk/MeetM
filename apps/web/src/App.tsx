@@ -29,13 +29,7 @@ const artworks = [
 ];
 
 const THEME_KEY = "meetm-theme-v2";
-function readInitialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === "light" || saved === "dark") return saved;
-  } catch { /* Storage can be unavailable in private browsing. */ }
-  return "light";
-}
+function readInitialTheme(): Theme { return "dark"; }
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -206,10 +200,6 @@ function App() {
       )}
       <div className="ambient ambient-one" aria-hidden="true" />
       <div className="ambient ambient-two" aria-hidden="true" />
-      <header className="topbar">
-        <a className="wordmark" href="/" aria-label="MeetM home">Meet<span className="wordmark-comma">&#39;</span>M<span>✳</span></a>
-      </header>
-
       <main>
         <section ref={heroRef} className="hero reveal">
           <div className="hero-copy">
@@ -233,6 +223,8 @@ function App() {
             </p>
           </div>
           <div className="hero-art-panel">
+            <button type="button" className="button button-primary art-create" onClick={() => setModal("create")}>Create Party</button>
+            <a className="button art-explore" href="#discover">Explore open rooms</a>
             <img
               className="hero-art-image"
               src={artwork.src}
