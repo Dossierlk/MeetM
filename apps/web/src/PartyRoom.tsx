@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "/api").replace(/\\/$/, "");
 type PartyData = {
@@ -63,7 +64,7 @@ export default function PartyRoom() {
     return () => window.clearInterval(timer);
   }, [pending, roomId]);
 
-  const requestToJoin = async (event: React.FormEvent<HTMLFormElement>) => {
+  const requestToJoin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy("join");
     try {
@@ -148,7 +149,7 @@ export default function PartyRoom() {
           <section className="party-section">
             <div className="party-section-head"><span>IN THE ROOM</span><span>{data.participants.length} PARTICIPANTS</span></div>
             {data.participants.map((person) => <div className="party-person" key={person.id}><span className="party-avatar">{person.displayName.slice(0,1).toUpperCase()}</span><span>{person.displayName}</span>{person.isHost && <small>HOST</small>}</div>)}
-            {isHost && <button className="button party-secondary" onClick={copyInvite}>Copy invite link ↗</button>}
+            {isHost && data.room.visibility === "private" && <button className="button party-secondary" onClick={copyInvite}>Copy invite link ↗</button>}
           </section>
           <section className="party-section">
             <div className="party-section-head"><span>ROOM ACTIVITY</span><span>LIVE</span></div>
