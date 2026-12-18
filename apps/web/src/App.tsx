@@ -78,9 +78,7 @@ function resetHeroMotion(e: ReactMouseEvent<HTMLDivElement>) {
   e.currentTarget.style.setProperty("--hero-ry", "0deg");
 }
 
-function App() {
-  if (window.location.pathname.startsWith("/party/")) return <PartyRoom />;
-
+function HomePage() {
   const [isReady, setIsReady] = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [filter, setFilter] = useState("All rooms");
@@ -366,6 +364,10 @@ function App() {
       </div>}
     </div>
   );
+}
+
+function App() {
+  return window.location.pathname.startsWith("/party/") ? <PartyRoom /> : <HomePage />;
 }
 
 export default App;
