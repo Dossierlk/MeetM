@@ -143,7 +143,16 @@ export class MeetMRooms {
       const requestEntry: JoinRequest = { id: crypto.randomUUID(), displayName, token, createdAt: Date.now() };
       party.requests.push(requestEntry);
       await this.save(parties);
-      return this.json({ requestId: requestEntry.id, status: "pending", message: "Your request was sent to the host." }, 202);
+      return this.json({ requestId: requestEntry.id, requestToken: requestEntry.token, status: "pending", message: "Your request was sent to the host." }, 202);
+    }
+
+    if (action === "join" && requestId && method === "GET") {
+      const requestToken = url.searchParams.get("token") ?? "";
+      const pending = party.requests.find((r) => r.id === requestId && r.token === requestToken);
+      if (pending) return this.json({ status: "pending" });
+      const participant = party.participants.find((p) => p.token === requestToken);
+      if (participant) return this.json({ status: "approved", participantToken: participant.token });
+      return this.json({ status: "rejected" });
     }
 
     if (action === "requests" && method === "GET") {
