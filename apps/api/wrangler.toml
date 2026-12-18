@@ -3,6 +3,12 @@ main = "src/index.ts"
 compatibility_date = "2026-12-18"
 
 [vars]
-APP_ENV = "development"
+APP_ENV = "production"
 
-# Durable Object bindings will be added with the room-state implementation.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "MeetMRooms"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MeetMRooms"]
