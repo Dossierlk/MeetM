@@ -70,8 +70,9 @@ Do not put LiveKit API secrets in Pages or browser variables. They belong only i
 - Create public/private parties with temporary guest identities.
 - Private invite links.
 - Public/private join requests and host approval.
-- Participant list, host transfer when the host leaves, and room cleanup when the last participant leaves.
+- Participant list, host transfer when the host leaves, and host-only end-party control.
 - Temporary room text chat (latest 100 messages).
+- Participant heartbeats; inactive participants are removed after 90 seconds, and empty rooms are cleaned up.
 - Automatic room directory and party updates by polling.
 
 ## Not connected yet
