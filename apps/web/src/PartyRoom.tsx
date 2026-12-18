@@ -52,6 +52,17 @@ export default function PartyRoom() {
   }, [roomId]);
 
   useEffect(() => {
+    if (!token) return;
+    const heartbeat = () => fetch(`${API_BASE}/rooms/${roomId}/heartbeat`, {
+      method: "POST",
+      headers: { "X-Participant-Token": token },
+    }).catch(() => undefined);
+    void heartbeat();
+    const timer = window.setInterval(() => void heartbeat(), 20_000);
+    return () => window.clearInterval(timer);
+  }, [roomId, token]);
+
+  useEffect(() => {
     if (!pending) return;
     const check = async () => {
       try {
