@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, MouseEvent as ReactMouseEvent } from "react";
 
-type Theme = "dark" | "light";
 type Room = {
   id: string;
   name: string;
@@ -28,8 +27,6 @@ const artworks = [
   { title: "Girl with a Pearl Earring", artist: "Johannes Vermeer", date: "c. 1665", src: "https://commons.wikimedia.org/wiki/Special:FilePath/Girl_with_a_Pearl_Earring.jpg?width=1600" },
 ];
 
-const THEME_KEY = "meetm-theme-v2";
-function readInitialTheme(): Theme { return "dark"; }
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -84,7 +81,6 @@ function resetHeroMotion(e: ReactMouseEvent<HTMLDivElement>) {
 function App() {
   const [isReady, setIsReady] = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
-  const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [filter, setFilter] = useState("All rooms");
   const [activeMode, setActiveMode] = useState<"Meet" | "Talk" | "Play">("Talk");
   const [artwork] = useState(() => artworks[Math.floor(Math.random() * artworks.length)]);
@@ -117,10 +113,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* Ignore unavailable storage. */ }
-  }, [theme]);
+    document.documentElement.dataset.theme = "dark";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#000000");
+  }, []);
 
   useEffect(() => {
     const targets = document.querySelectorAll<HTMLElement>(".room-card, .footer");
@@ -156,22 +151,7 @@ function App() {
   const closeModal = () => setModal(null);
   const activateMode = (mode: "Meet" | "Talk" | "Play") => {
     setActiveMode(mode);
-    setTheme(mode === "Talk" ? "dark" : "light");
   };
-  const switchTheme = (e: ReactMouseEvent<HTMLButtonElement>) => {
-    const next = theme === "dark" ? "light" : "dark";
-    const apply = () => setTheme(next);
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
-    if (!doc.startViewTransition || prefersReducedMotion()) { apply(); return; }
-    const x = e.clientX, y = e.clientY;
-    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const transition = doc.startViewTransition(apply);
-    transition.ready.then(() => document.documentElement.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-      { duration: 620, easing: "cubic-bezier(.2,.7,.2,1)", pseudoElement: "::view-transition-new(root)" },
-    ));
-  };
-
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setModal(null);
