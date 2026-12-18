@@ -129,6 +129,19 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
+    const targets = document.querySelectorAll<HTMLElement>(".room-card, .footer");
+    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      targets.forEach((target) => target.classList.add("scroll-in"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.target.classList.toggle("scroll-in", entry.isIntersecting));
+    }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, [filteredRooms]);
+
+  useEffect(() => {
     if (!modal) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setModal(null); };
     window.addEventListener("keydown", onKey);
@@ -268,7 +281,7 @@ function App() {
                 <div className="room-card-content"><div className="room-title-line"><h3>{room.name}</h3><span className="room-people">{String(room.people).padStart(2, "0")} <small>/ {String(room.capacity).padStart(2, "0")}</small></span></div><p>{room.detail}</p><div className="room-card-bottom"><span className="room-status"><i className="live-dot" /> OPEN TO JOIN</span><button type="button" className="join-button" onClick={() => openJoin(room)}>Request to join</button></div></div>
               </article>
             ))}
-            {filteredRooms.length === 0 && <div className="empty-state"><span>∅</span><h3>No signals here.</h3><p>Try another search or switch the filter.</p><button className="text-link" onClick={() => { setQuery(""); setFilter("All rooms"); }}>Clear filters ↗</button></div>}
+            {filteredRooms.length === 0 && <div className="empty-state"><span>∅</span><h3>No signals here.</h3><p>Try another search or switch the filter.</p><button className="text-link" onClick={() => { setQuery(""); setFilter("All rooms"); }}>Clear filters</button></div>}
           </div>
           <div className="discover-bottom"><span>DON'T SEE YOUR ROOM?</span><button type="button" onClick={() => setModal("create")}>Make your own</button></div>
         </section>
