@@ -14,6 +14,13 @@ interface JoinRequest {
   token: string;
   createdAt: number;
 }
+interface ChatMessage {
+  id: string;
+  participantId: string;
+  displayName: string;
+  text: string;
+  createdAt: number;
+}
 interface Party {
   id: string;
   name: string;
@@ -24,6 +31,7 @@ interface Party {
   inviteCode: string;
   participants: Participant[];
   requests: JoinRequest[];
+  messages: ChatMessage[];
 }
 interface Env {
   Bindings: {
@@ -108,7 +116,7 @@ export class MeetMRooms {
       const participantToken = this.token();
       const inviteCode = this.token().slice(0, 12);
       const party: Party = {
-        id, name, visibility, game, capacity, createdAt: Date.now(), inviteCode, requests: [],
+        id, name, visibility, game, capacity, createdAt: Date.now(), inviteCode, requests: [], messages: [],
         participants: [{ id: crypto.randomUUID(), displayName, token: participantToken, isHost: true, joinedAt: Date.now() }],
       };
       parties.push(party);
@@ -116,7 +124,7 @@ export class MeetMRooms {
       return this.json({ room: this.safe(party), participantToken, inviteCode: visibility === "private" ? inviteCode : undefined }, 201);
     }
 
-    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave))?(?:\/([a-zA-Z0-9-]+))?$/);
+    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave|messages))?(?:\/([a-zA-Z0-9-]+))?$/);
     if (!match) return this.json({ error: "Not found" }, 404);
     const [, roomId, action, requestId] = match;
     const party = parties.find((p) => p.id === roomId);
@@ -155,6 +163,32 @@ export class MeetMRooms {
       const participant = party.participants.find((p) => p.token === requestToken);
       if (participant) return this.json({ status: "approved", participantToken: participant.token });
       return this.json({ status: "rejected" });
+    }
+
+
+    if (action === "messages" && method === "GET") {
+      const participant = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token"));
+      if (!participant) return this.json({ error: "Join this party to read chat." }, 403);
+      return this.json(party.messages.slice(-100));
+    }
+
+    if (action === "messages" && method === "POST") {
+      const participant = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token"));
+      if (!participant) return this.json({ error: "Join this party to send messages." }, 403);
+      const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+      const messageText = typeof body?.text === "string" ? body.text.trim().slice(0, 500) : "";
+      if (!messageText) return this.json({ error: "Message cannot be empty." }, 400);
+      const message: ChatMessage = {
+        id: crypto.randomUUID(),
+        participantId: participant.id,
+        displayName: participant.displayName,
+        text: messageText,
+        createdAt: Date.now(),
+      };
+      party.messages.push(message);
+      if (party.messages.length > 100) party.messages.splice(0, party.messages.length - 100);
+      await this.save(parties);
+      return this.json(message, 201);
     }
 
     if (action === "requests" && method === "GET") {
