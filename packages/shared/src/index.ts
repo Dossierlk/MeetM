@@ -15,3 +15,23 @@ export interface GuestIdentity {
   participantId: string;
   displayName: string;
 }
+
+export interface PartyParticipant {
+  id: string;
+  displayName: string;
+  isHost: boolean;
+}
+
+export interface PartyJoinRequest {
+  id: string;
+  displayName: string;
+  createdAt: number;
+}
+
+export interface PartyChatMessage {
+  id: string;
+  participantId: string;
+  displayName: string;
+  text: string;
+  createdAt: number;
+}
