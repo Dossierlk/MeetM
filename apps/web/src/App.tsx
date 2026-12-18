@@ -86,7 +86,8 @@ function App() {
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [filter, setFilter] = useState("All rooms");
   const [activeMode, setActiveMode] = useState<"Meet" | "Talk" | "Play">("Talk");
-  const [artwork] = useState(() => artworks[Math.floor(Math.random() * artworks.length)]);
+  // Fixed featured artwork: same image on every load and refresh.
+  const artwork = artworks[1];
   const [query, setQuery] = useState("");
   const [modal, setModal] = useState<"create" | "join" | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
