@@ -1,0 +1,8 @@
+name = "meetm-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+
+[vars]
+APP_ENV = "development"
+
+# Durable Object bindings will be added with the room-state implementation.
