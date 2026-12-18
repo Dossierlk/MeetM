@@ -816,3 +816,20 @@ body,.site-shell { background: var(--bg); color: var(--text); }
   .hero-art-image { animation: none; transition: none; transform: none; }
   .hero-art-panel:hover .hero-art-image { transform: none; }
 }
+
+
+/* Reversible reveals for individual cards and the footer. */
+.room-card,.footer {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity .72s cubic-bezier(.16,1,.3,1), transform .85s cubic-bezier(.16,1,.3,1);
+}
+.room-card.scroll-in,.footer.scroll-in { opacity: 1; transform: none; }
+.room-card { transition-delay: var(--delay, 0ms); border-radius: 12px; }
+.hero-art-panel { border-radius: 12px; }
+.art-create,.art-explore,.hero-open-link { border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .room-card,.footer,.room-card.scroll-in,.footer.scroll-in {
+    opacity: 1; transform: none; transition: none;
+  }
+}
