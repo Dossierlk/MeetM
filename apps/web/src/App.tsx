@@ -207,7 +207,7 @@ function App() {
       <div className="ambient ambient-one" aria-hidden="true" />
       <div className="ambient ambient-two" aria-hidden="true" />
       <header className="topbar">
-        <a className="wordmark" href="/" aria-label="MeetM home">meetm<span>✳</span></a>
+        <a className="wordmark" href="/" aria-label="MeetM home">Meet<span className="wordmark-comma">\'</span>M<span>✳</span></a>
         <nav className="main-nav" aria-label="Main navigation">
           <a href="#discover">Discover</a>
         </nav>
@@ -288,7 +288,7 @@ function App() {
 
       </main>
 
-      <footer className="footer"><a className="footer-logo" href="/">meetm<span>✳</span></a><span>A different way to meet.</span><a href="#discover">BACK TO TOP</a></footer>
+      <footer className="footer"><a className="footer-logo" href="/">Meet<span className="wordmark-comma">\'</span>M<span>✳</span></a><span>A different way to meet.</span><a href="#discover">BACK TO TOP</a></footer>
 
       {notice && <div className="toast" role="status"><span>✳</span>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss notice">×</button></div>}
 
