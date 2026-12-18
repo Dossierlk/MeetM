@@ -2365,3 +2365,18 @@ html, body, .site-shell { background: #000 !important; color: #f5f5f5; }
 .hero-cta-row .art-explore {
   overflow: hidden !important;
 }
+
+/* ===== Mobile hero title: larger, bolder focal point ===== */
+@media (max-width: 700px) {
+  .hero-title {
+    font-size: clamp(72px, 26vw, 120px) !important;
+    line-height: .9 !important;
+    letter-spacing: -.055em !important;
+    gap: .02em 0 !important;
+    margin-bottom: 26px !important;
+  }
+
+  .hero-word {
+    padding: 0 !important;
+  }
+}
