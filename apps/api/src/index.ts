@@ -1,16 +1,190 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 
-type Env = { Bindings: { APP_ENV: string } };
+interface Participant {
+  id: string;
+  displayName: string;
+  token: string;
+  isHost: boolean;
+  joinedAt: number;
+}
+interface JoinRequest {
+  id: string;
+  displayName: string;
+  token: string;
+  createdAt: number;
+}
+interface Party {
+  id: string;
+  name: string;
+  visibility: "public" | "private";
+  game: string;
+  capacity: number;
+  createdAt: number;
+  inviteCode: string;
+  participants: Participant[];
+  requests: JoinRequest[];
+}
+interface Env {
+  Bindings: {
+    APP_ENV: string;
+    ROOMS: DurableObjectNamespace;
+  };
+}
+
 const app = new Hono<Env>();
+app.use("/api/*", cors({ origin: "*", allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["Content-Type", "X-Participant-Token"] }));
 
-app.get("/api/health", (c) =>
-  c.json({
-    ok: true,
-    service: "meetm-api",
-    environment: c.env.APP_ENV ?? "unknown",
-  }),
-);
+app.get("/api/health", (c) => c.json({
+  ok: true,
+  service: "meetm-api",
+  environment: c.env.APP_ENV ?? "unknown",
+}));
+
+app.all("/api/rooms", (c) => {
+  const id = c.env.ROOMS.idFromName("meetm-room-directory");
+  const url = new URL(c.req.url);
+  url.pathname = "/rooms";
+  return c.env.ROOMS.get(id).fetch(new Request(url, c.req.raw));
+});
+app.all("/api/rooms/*", (c) => {
+  const id = c.env.ROOMS.idFromName("meetm-room-directory");
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/api/, "");
+  return c.env.ROOMS.get(id).fetch(new Request(url, c.req.raw));
+});
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
-
 export default app;
+
+export class MeetMRooms {
+  constructor(private state: DurableObjectState) {}
+
+  private async all(): Promise<Party[]> {
+    return (await this.state.storage.get<Party[]>("parties")) ?? [];
+  }
+  private async save(parties: Party[]) {
+    await this.state.storage.put("parties", parties);
+  }
+  private json(data: unknown, status = 200) {
+    return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+  }
+  private token() {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  private safe(party: Party) {
+    return {
+      id: party.id,
+      name: party.name,
+      visibility: party.visibility,
+      game: party.game || undefined,
+      participantCount: party.participants.length,
+      capacity: party.capacity,
+      status: "active" as const,
+    };
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+    const parties = await this.all();
+
+    if (path === "/rooms" && method === "GET") {
+      return this.json(parties.filter((p) => p.visibility === "public").map((p) => this.safe(p)));
+    }
+
+    if (path === "/rooms" && method === "POST") {
+      const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+      const name = typeof body?.name === "string" ? body.name.trim().slice(0, 36) : "";
+      const displayName = typeof body?.displayName === "string" ? body.displayName.trim().slice(0, 24) : "";
+      const visibility = body?.visibility === "private" ? "private" : "public";
+      const game = typeof body?.game === "string" ? body.game.trim().slice(0, 40) : "";
+      const capacity = Number(body?.capacity ?? 8);
+      if (!name || !displayName) return this.json({ error: "Room name and display name are required." }, 400);
+      if (!Number.isInteger(capacity) || capacity < 2 || capacity > 20) return this.json({ error: "Capacity must be between 2 and 20." }, 400);
+      const id = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+      const participantToken = this.token();
+      const inviteCode = this.token().slice(0, 12);
+      const party: Party = {
+        id, name, visibility, game, capacity, createdAt: Date.now(), inviteCode, requests: [],
+        participants: [{ id: crypto.randomUUID(), displayName, token: participantToken, isHost: true, joinedAt: Date.now() }],
+      };
+      parties.push(party);
+      await this.save(parties);
+      return this.json({ room: this.safe(party), participantToken, inviteCode: visibility === "private" ? inviteCode : undefined }, 201);
+    }
+
+    const match = path.match(/^\/rooms\/([a-zA-Z0-9]+)(?:\/(join|requests|leave))?(?:\/([a-zA-Z0-9-]+))?$/);
+    if (!match) return this.json({ error: "Not found" }, 404);
+    const [, roomId, action, requestId] = match;
+    const party = parties.find((p) => p.id === roomId);
+    if (!party) return this.json({ error: "This party no longer exists." }, 404);
+
+    if (!action && method === "GET") {
+      const invite = url.searchParams.get("invite");
+      if (party.visibility === "private" && invite !== party.inviteCode) return this.json({ error: "A valid invite link is required." }, 403);
+      return this.json({
+        room: this.safe(party),
+        participants: party.participants.map(({ id, displayName, isHost }) => ({ id, displayName, isHost })),
+      });
+    }
+
+    if (action === "join" && method === "POST") {
+      const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+      const displayName = typeof body?.displayName === "string" ? body.displayName.trim().slice(0, 24) : "";
+      const invite = typeof body?.inviteCode === "string" ? body.inviteCode : "";
+      if (!displayName) return this.json({ error: "Display name is required." }, 400);
+      if (party.visibility === "private" && invite !== party.inviteCode) return this.json({ error: "A valid invite link is required." }, 403);
+      if (party.participants.length >= party.capacity) return this.json({ error: "This party is full." }, 409);
+      if (party.participants.some((p) => p.displayName.toLowerCase() === displayName.toLowerCase())) return this.json({ error: "That display name is already in use." }, 409);
+      const token = this.token();
+      const requestEntry: JoinRequest = { id: crypto.randomUUID(), displayName, token, createdAt: Date.now() };
+      party.requests.push(requestEntry);
+      await this.save(parties);
+      return this.json({ requestId: requestEntry.id, status: "pending", message: "Your request was sent to the host." }, 202);
+    }
+
+    if (action === "requests" && method === "GET") {
+      const host = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token") && p.isHost);
+      if (!host) return this.json({ error: "Only the host can view join requests." }, 403);
+      return this.json(party.requests.map(({ id, displayName, createdAt }) => ({ id, displayName, createdAt })));
+    }
+
+    if (action === "requests" && requestId && method === "POST") {
+      const host = party.participants.find((p) => p.token === request.headers.get("X-Participant-Token") && p.isHost);
+      if (!host) return this.json({ error: "Only the host can manage join requests." }, 403);
+      const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+      const entryIndex = party.requests.findIndex((r) => r.id === requestId);
+      if (entryIndex < 0) return this.json({ error: "Join request not found." }, 404);
+      const [entry] = party.requests.splice(entryIndex, 1);
+      if (body?.approve === true) {
+        if (party.participants.length >= party.capacity) return this.json({ error: "This party is full." }, 409);
+        const participant: Participant = { id: crypto.randomUUID(), displayName: entry.displayName, token: entry.token, isHost: false, joinedAt: Date.now() };
+        party.participants.push(participant);
+        await this.save(parties);
+        return this.json({ approved: true, participantToken: participant.token });
+      }
+      await this.save(parties);
+      return this.json({ approved: false });
+    }
+
+    if (action === "leave" && method === "POST") {
+      const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+      const token = typeof body?.participantToken === "string" ? body.participantToken : "";
+      const index = party.participants.findIndex((p) => p.token === token);
+      if (index < 0) return this.json({ error: "Participant not found." }, 404);
+      const [leaving] = party.participants.splice(index, 1);
+      if (leaving.isHost && party.participants.length) party.participants[0].isHost = true;
+      if (!party.participants.length) {
+        await this.save(parties.filter((p) => p.id !== party.id));
+      } else {
+        await this.save(parties);
+      }
+      return this.json({ ok: true, ended: party.participants.length === 0 });
+    }
+
+    return this.json({ error: "Not found" }, 404);
+  }
+}
