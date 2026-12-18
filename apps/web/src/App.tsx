@@ -21,10 +21,13 @@ const rooms: Room[] = [
 
 
 const artworks = [
-  { title: "The Great Wave off Kanagawa", artist: "Katsushika Hokusai", date: "c. 1831", src: "https://commons.wikimedia.org/wiki/Special:FilePath/The_Great_Wave_off_Kanagawa.png?width=1600" },
-  { title: "Mona Lisa", artist: "Leonardo da Vinci", date: "c. 1503–1519", src: "https://commons.wikimedia.org/wiki/Special:FilePath/Mona_Lisa.jpg?width=1600" },
-  { title: "The Starry Night", artist: "Vincent van Gogh", date: "1889", src: "https://commons.wikimedia.org/wiki/Special:FilePath/Vincent_van_Gogh_Starry_Night.jpg?width=1600" },
-  { title: "Girl with a Pearl Earring", artist: "Johannes Vermeer", date: "c. 1665", src: "https://commons.wikimedia.org/wiki/Special:FilePath/Girl_with_a_Pearl_Earring.jpg?width=1600" },
+  { title: "The Rocky Mountains, Lander's Peak", artist: "Albert Bierstadt", date: "1863", src: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/10154/34358/main-image" },
+  { title: "The Oxbow", artist: "Thomas Cole", date: "1836", src: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/10497/1655152/main-image" },
+  { title: "The Veteran in a New Field", artist: "Winslow Homer", date: "1865", src: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/11145/33116/main-image" },
+  { title: "Washington Crossing the Delaware", artist: "Emanuel Leutze", date: "1851", src: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/11417/42494/main-image" },
+  { title: "The Harvesters", artist: "Pieter Bruegel the Elder", date: "1565", src: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/435809/794356/main-image" },
+  { title: "The Meeting of Abraham and Melchizedek", artist: "Peter Paul Rubens", date: "c. 1626", src: "https://api.nga.gov/iiif/5b1fe0fa-1bad-4820-a77e-586d8cfcd481/full/%21800%2C800/0/default.jpg" },
+  { title: "The Fall of Phaeton", artist: "Peter Paul Rubens", date: "c. 1604–1608", src: "https://api.nga.gov/iiif/14bd56b4-0967-4c9c-9869-4c7e0fe4d823/full/%21800%2C800/0/default.jpg" },
 ];
 
 const prefersReducedMotion = () =>
