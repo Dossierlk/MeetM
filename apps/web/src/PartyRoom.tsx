@@ -129,6 +129,25 @@ export default function PartyRoom() {
     }
   };
 
+  const endParty = async () => {
+    if (!window.confirm("End this party for everyone?")) return;
+    setBusy("end");
+    try {
+      const response = await fetch(`${API_BASE}/rooms/${roomId}/end`, {
+        method: "POST",
+        headers: { "X-Participant-Token": token },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Couldn't end the party.");
+      sessionStorage.removeItem(`meetm:${roomId}:participant`);
+      sessionStorage.removeItem(`meetm:${roomId}:invite`);
+      window.location.href = "/";
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't end the party.");
+      setBusy("");
+    }
+  };
+
   const leave = async () => {
     setBusy("leave");
     try {
@@ -201,7 +220,10 @@ export default function PartyRoom() {
           </section>
         </div>
         {error && <p className="party-feedback">{error}</p>}
-        {token && <button className="button party-leave" onClick={() => void leave()} disabled={busy === "leave"}>Leave party <span>↗</span></button>}
+        {token && <div className="party-footer-actions">
+          {isHost && <button className="button party-end" onClick={() => void endParty()} disabled={busy === "end"}>End party for everyone</button>}
+          <button className="button party-leave" onClick={() => void leave()} disabled={busy === "leave"}>Leave party <span>↗</span></button>
+        </div>}
       </section>
     </main>
   );
