@@ -212,6 +212,16 @@ function App() {
                 >{mode}<span>.</span></button>
               ))}
             </h1>
+            <figure className="hero-artwork">
+              <img
+                src="https://commons.wikimedia.org/wiki/Special:FilePath/The_Great_Wave_off_Kanagawa.png?width=2000"
+                alt="The Great Wave off Kanagawa, a Japanese woodblock print by Katsushika Hokusai"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+              />
+              <figcaption>THE GREAT WAVE OFF KANAGAWA <span>HOKUSAI · C. 1831</span></figcaption>
+            </figure>
             <p className="hero-description mode-description" aria-live="polite">
               {activeMode === "Meet" && "Find people, discover open rooms and make a new connection."}
               {activeMode === "Talk" && "Drop into a voice room for a casual call, a catch-up or a quiet chat."}
