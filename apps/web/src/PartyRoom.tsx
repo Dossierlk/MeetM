@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 const API_BASE = (import.meta.env.VITE_API_URL ?? "/api").replace(/\\/$/, "");
 type PartyData = {
   room: { id: string; name: string; visibility: "public" | "private"; game?: string; participantCount: number; capacity: number };
+  isHost: boolean;
   participants: { id: string; displayName: string; isHost: boolean }[];
 };
 type JoinRequest = { id: string; displayName: string; createdAt: number };
@@ -18,7 +19,7 @@ export default function PartyRoom() {
 
   const refresh = async () => {
     try {
-      const response = await fetch(`${API_BASE}/rooms/${roomId}?invite=${encodeURIComponent(invite)}`, { cache: "no-store" });
+      const response = await fetch(`${API_BASE}/rooms/${roomId}?invite=${encodeURIComponent(invite)}`, { headers: token ? { "X-Participant-Token": token } : {}, cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "This party is unavailable.");
       setData(result);
@@ -86,8 +87,7 @@ export default function PartyRoom() {
   if (error && !data) return <main className="party-page"><div className="party-panel"><p className="eyebrow">MEETM / PARTY</p><h1>Party unavailable.</h1><p>{error}</p><a className="button button-primary" href="/">Back home</a></div></main>;
   if (!data) return <main className="party-page"><div className="party-panel"><p className="eyebrow">MEETM / PARTY</p><h1>Joining the signal…</h1></div></main>;
 
-  const isHost = data.participants.some((p) => p.isHost && p.id && token && true) &&
-    data.participants.some((p) => p.isHost && sessionStorage.getItem(`meetm:${roomId}:participant`) === token);
+  const isHost = data.isHost;
 
   return (
     <main className="party-page">
