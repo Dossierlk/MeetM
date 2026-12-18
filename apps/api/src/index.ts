@@ -125,8 +125,10 @@ export class MeetMRooms {
     if (!action && method === "GET") {
       const invite = url.searchParams.get("invite");
       if (party.visibility === "private" && invite !== party.inviteCode) return this.json({ error: "A valid invite link is required." }, 403);
+      const participantToken = request.headers.get("X-Participant-Token") ?? "";
       return this.json({
         room: this.safe(party),
+        isHost: party.participants.some((p) => p.token === participantToken && p.isHost),
         participants: party.participants.map(({ id, displayName, isHost }) => ({ id, displayName, isHost })),
       });
     }
