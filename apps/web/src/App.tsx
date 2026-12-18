@@ -85,6 +85,9 @@ function resetHeroMotion(e: ReactMouseEvent<HTMLDivElement>) {
 }
 
 function App() {
+  const [isReady, setIsReady] = useState(false);
+  const [loaderVisible, setLoaderVisible] = useState(true);
+  const [loadProgress, setLoadProgress] = useState(0);
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [filter, setFilter] = useState("All rooms");
   const [query, setQuery] = useState("");
@@ -97,6 +100,34 @@ function App() {
   const [game, setGame] = useState("");
   const heroRef = useReveal<HTMLElement>();
   const roomsRef = useReveal<HTMLElement>();
+
+  useEffect(() => {
+    let frame = 0;
+    let finished = false;
+    const startedAt = performance.now();
+    let fontsReady = false;
+    document.fonts?.ready.then(() => { fontsReady = true; }).catch(() => { fontsReady = true; });
+
+    const tick = (now: number) => {
+      const elapsed = now - startedAt;
+      const readyToReveal = fontsReady || elapsed > 1150;
+      const nextProgress = readyToReveal ? 100 : Math.min(92, Math.round(8 + elapsed / 14));
+      setLoadProgress((current) => Math.max(current, nextProgress));
+
+      if (readyToReveal && elapsed >= (prefersReducedMotion() ? 80 : 520)) {
+        if (!finished) {
+          finished = true;
+          setLoadProgress(100);
+          setIsReady(true);
+        }
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -149,7 +180,24 @@ function App() {
   };
 
   return (
-    <div className="site-shell">
+    <div className={isReady ? "site-shell is-ready" : "site-shell is-loading"}>
+      {loaderVisible && (
+        <div
+          className={isReady ? "site-loader loader-exit" : "site-loader"}
+          role="status"
+          aria-label={isReady ? "MeetM ready" : "Loading MeetM"}
+          onAnimationEnd={(event) => {
+            if (event.animationName === "loader-exit") setLoaderVisible(false);
+          }}
+        >
+          <div className="loader-mark">meetm<span>✳</span></div>
+          <div className="loader-bottom">
+            <span>{isReady ? "READY TO CONNECT" : "PREPARING YOUR SPACE"}</span>
+            <span className="loader-number">{String(loadProgress).padStart(2, "0")}%</span>
+          </div>
+          <div className="loader-track"><span style={{ transform: `scaleX(${loadProgress / 100})` }} /></div>
+        </div>
+      )}
       <div className="ambient ambient-one" aria-hidden="true" />
       <div className="ambient ambient-two" aria-hidden="true" />
       <header className="topbar">
