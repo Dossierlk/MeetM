@@ -1005,3 +1005,24 @@ body,.site-shell { background: var(--bg); color: var(--text); }
   .hero-art-image { animation: none; transition: none; opacity: .48; transform: none; }
   .hero-word { transition: none; }
 }
+
+/* The three words stay vertically stacked on every screen size. */
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 18px;
+}
+.hero-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.mode-description { margin-top: 0; }
+@media (min-width: 801px) {
+  .hero-title { font-size: clamp(76px, 8.8vw, 132px) !important; }
+  .hero-copy { gap: 12px; }
+  .hero-art-panel { margin-top: 10px; }
+}
